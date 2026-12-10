@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iPA 最低系统版本检测 v1.0.0</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #f2f2f7;
+  --surface-3: #e8e8ed;
+  --text: #1d1d1f;
+  --text-2: #515154;
+  --border: rgba(0, 0, 0, 0.09);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.04);
+  --accent: #0071e3;
+  --accent-hover: #0062c4;
+  --accent-bg: rgba(0, 113, 227, 0.10);
+  --ok: #1e7e34;
+  --ok-bg: rgba(30, 126, 52, 0.11);
+  --warn: #b25000;
+  --warn-bg: rgba(178, 80, 0, 0.11);
+  --danger: #c91d2a;
+  --danger-bg: rgba(201, 29, 42, 0.11);
+  --info: #5856d6;
+  --info-bg: rgba(88, 86, 214, 0.11);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --surface-3: #3a3a3c;
+    --text: #f5f5f7;
+    --text-2: #aeaeb2;
+    --border: rgba(255, 255, 255, 0.12);
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    --accent: #0a84ff;
+    --accent-hover: #409cff;
+    --accent-bg: rgba(10, 132, 255, 0.18);
+    --ok: #30d158;
+    --ok-bg: rgba(48, 209, 88, 0.16);
+    --warn: #ff9f0a;
+    --warn-bg: rgba(255, 159, 10, 0.16);
+    --danger: #ff453a;
+    --danger-bg: rgba(255, 69, 58, 0.17);
+    --info: #9896ff;
+    --info-bg: rgba(152, 150, 255, 0.17);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  margin: 0;
+  padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(52px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  font-size: 15px;
+}
+.wrap { max-width: 920px; margin: 0 auto; }
+.header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+.subtitle { font-size: 13px; color: var(--text-2); }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+.card.flash { outline: 2px solid var(--accent); outline-offset: 2px; }
+.drop-zone {
+  border: 1.5px dashed var(--border);
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 26px 16px;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.drop-zone.over { border-color: var(--accent); background: var(--accent-bg); }
+.drop-title { font-size: 15px; font-weight: 600; margin: 10px 0 4px; }
+.drop-hint { font-size: 13px; color: var(--text-2); }
+input[type=file] { display: none; }
+.btn, label.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:hover, label.btn:hover { background: var(--accent-hover); }
+.btn-sm {
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 9px;
+}
+.btn-sec { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.btn-sec:hover { background: var(--surface-3); }
+.btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid transparent; }
+.btn-danger:hover { filter: brightness(0.95); }
+button:focus-visible, label.btn:focus-visible, input:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.check-label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; min-height: 36px; }
+.check-label input { width: 17px; height: 17px; accent-color: var(--accent); }
+.target-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.target-label { font-size: 13px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.target-input {
+  width: 96px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.chip.active { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
+.progress-wrap { margin-top: 12px; display: none; }
+.progress-wrap.show { display: block; }
+.progress-track { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.12s linear; }
+.progress-text { font-size: 13px; color: var(--text-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(16px);
+  background: var(--text);
+  color: var(--surface);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Summary Table */
+.summary-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.summary-title { font-size: 16px; font-weight: 700; }
+.summary-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.data-table th, table.data-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.data-table th { color: var(--text-2); font-weight: 600; font-size: 12px; }
+table.data-table tbody tr { cursor: pointer; }
+table.data-table tbody tr:hover { background: var(--surface-2); }
+table.data-table tbody tr:last-child td { border-bottom: 0; }
+
+/* Result Card */
+.res-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.res-ident { min-width: 0; flex: 1 1 260px; }
+.res-title { font-size: 19px; font-weight: 700; letter-spacing: -0.015em; word-break: break-word; }
+.res-meta { font-size: 13px; color: var(--text-2); margin-top: 3px; word-break: break-all; font-variant-numeric: tabular-nums; }
+.res-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.badge-hero { background: var(--accent-bg); color: var(--accent); font-size: 15px; padding: 6px 13px; }
+.badge-ok { background: var(--ok-bg); color: var(--ok); }
+.badge-warn { background: var(--warn-bg); color: var(--warn); }
+.badge-danger { background: var(--danger-bg); color: var(--danger); }
+.badge-info { background: var(--info-bg); color: var(--info); }
+.badge-muted { background: var(--surface-2); color: var(--text-2); }
+
+.compat-banner {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  border-left: 3.5px solid transparent;
+}
+.compat-banner.compatible { background: var(--ok-bg); border-left-color: var(--ok); }
+.compat-banner.plist_only, .compat-banner.binary_higher { background: var(--warn-bg); border-left-color: var(--warn); }
+.compat-banner.incompatible { background: var(--danger-bg); border-left-color: var(--danger); }
+.compat-banner.unknown { background: var(--surface-2); border-left-color: var(--text-2); }
+.compat-banner strong { display: block; margin-bottom: 2px; }
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+@media (max-width: 680px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.metric {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 11px 12px;
+  min-width: 0;
+}
+.metric-k { font-size: 12px; color: var(--text-2); }
+.metric-v { font-size: 18px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.metric-sub { font-size: 11.5px; color: var(--text-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.info-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.alerts { margin-top: 12px; display: flex; flex-direction: column; gap: 7px; }
+.alert {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  border-left: 3px solid transparent;
+  word-break: break-word;
+}
+.alert-yes { background: var(--danger-bg); border-left-color: var(--danger); }
+.alert-sus { background: var(--warn-bg); border-left-color: var(--warn); }
+.alert-compat { background: var(--warn-bg); border-left-color: var(--warn); }
+.alert-other { background: var(--info-bg); border-left-color: var(--info); }
+.alert-tag { font-weight: 700; margin-right: 5px; }
+
+.deps-block { margin-top: 14px; }
+.sec-label { font-size: 12.5px; font-weight: 600; color: var(--text-2); margin-bottom: 7px; }
+.dep-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.dep-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  max-width: 100%;
+}
+.dep-ver { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.dep-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dep-bin { font-size: 11px; color: var(--text-2); }
+
+details.fold {
+  margin-top: 10px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 10px 13px;
+}
+details.fold summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+details.fold summary::-webkit-details-marker { display: none; }
+details.fold summary::after { content: "展开"; font-size: 12px; color: var(--accent); font-weight: 500; }
+details.fold[open] summary::after { content: "收起"; }
+.fold-body { margin-top: 10px; font-size: 13px; }
+.sig-list { margin: 0; padding-left: 18px; }
+.sig-list li { margin: 4px 0; word-break: break-word; }
+
+pre.raw-report {
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 10px;
+  margin: 0;
+  overflow-x: auto;
+}
+.card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.foot-btns { display: flex; flex-wrap: wrap; gap: 7px; }
+.foot-meta { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.legend { font-size: 13px; color: var(--text-2); line-height: 1.65; }
+.legend b { color: var(--text); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <h1>iPA 最低系统版本检测</h1>
+    <div class="subtitle">v1.0.0 · 纯本地离线解析，文件绝不上传</div>
+  </header>
+
+  <section class="card" aria-label="文件选择与设置">
+    <div id="drop" class="drop-zone">
+      <label class="btn" for="file">选择 iPA 文件</label>
+      <input id="file" type="file" accept=".ipa,.zip,application/octet-stream" multiple>
+      <div class="drop-title">把一个或多个 .ipa 文件拖放到这里</div>
+      <div class="drop-hint">支持多选批量对比；iPhone / iPad 请存到「文件」App 后用 Safari 打开</div>
+    </div>
+
+    <div class="controls-row">
+      <label class="check-label">
+        <input id="verify" type="checkbox" checked>
+        <span>校验全部资源文件哈希（更严格；取消勾选可秒检大包）</span>
+      </label>
+      <span class="subtitle" id="modeHint">完整校验模式</span>
+    </div>
+
+    <div class="target-bar" aria-label="目标设备系统版本自检">
+      <span class="target-label">我的设备系统：</span>
+      <input id="targetVer" class="target-input" type="text" inputmode="decimal" placeholder="如 16.5" aria-label="目标系统版本">
+      <div class="chips" id="targetChips">
+        <button type="button" class="chip active" data-v="">不指定</button>
+        <button type="button" class="chip" data-v="14.8">14.8</button>
+        <button type="button" class="chip" data-v="15.4.1">15.4.1</button>
+        <button type="button" class="chip" data-v="16.5">16.5</button>
+        <button type="button" class="chip" data-v="17.0">17.0</button>
+        <button type="button" class="chip" data-v="18.0">18.0</button>
+        <button type="button" class="chip" data-v="26.0">26.0</button>
+      </div>
+    </div>
+
+    <div id="progressWrap" class="progress-wrap" role="status" aria-live="polite">
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      <div id="progressText" class="progress-text"></div>
+    </div>
+  </section>
+
+  <section id="summaryCard" class="card" style="display:none;" aria-label="批量汇总对比">
+    <div class="summary-head">
+      <div class="summary-title" id="summaryTitle">批量检测汇总</div>
+      <div class="summary-actions">
+        <button type="button" class="btn btn-sm btn-sec" id="exportCsv">导出 CSV</button>
+        <button type="button" class="btn btn-sm btn-sec" id="exportAllJson">导出全部 JSON</button>
+        <button type="button" class="btn btn-sm btn-danger" id="clearAll">清空全部</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>应用 / 文件</th>
+            <th>声明</th>
+            <th>二进制</th>
+            <th>已知依赖</th>
+            <th>改限制</th>
+            <th id="sumTargetTh" style="display:none;">目标兼容</th>
+          </tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <main id="results" aria-label="检测结果列表"></main>
+
+  <footer class="card legend">
+    <b>怎么看结果：</b>分别展示 <b>声明最低</b>（Info.plist，安装时系统校验此值）、<b>二进制最低</b>（主程序及必载库编译时写入的 <code>minos</code>，弱加载/注入库单独统计）、以及 <b>已知强链接依赖</b>（已收录强链接系统框架/符号的下限，弱链接及 <code>#available</code> 兼容不计入）。
+    静态检测无法穷举系统全部接口与运行时方法，因此不给出单一“实际最低系统”，请结合三项指标与目标系统检查综合判断。
+    「是否被修改过版本限制」：<b>是</b> = 有确凿证据（Info.plist 低于二进制 minos，或签名证明 load commands 所在页被改）；
+    <b>疑似</b> = 签名哈希或依赖不一致等间接证据；<b>否</b> = 未发现改动。
+  </footer>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script id="core">
+(function(){
+// ===== ipa_minos 核心 v1.0.0（与 app/ipa_minos.py 逻辑及版本表严格同步）=====
+"use strict";
+var T = {"TOOL_VERSION": "1.0.0", "FRAMEWORK_INTRO": {"ARKit": "11.0", "CoreML": "11.0", "Vision": "11.0", "DeviceCheck": "11.0", "CoreNFC": "11.0", "IdentityLookup": "11.0", "PDFKit": "11.0", "FileProviderUI": "11.0", "ClassKit": "11.4", "AuthenticationServices": "12.0", "Network": "12.0", "NaturalLanguage": "12.0", "CarPlay": "12.0", "IdentityLookupUI": "12.0", "SwiftUI": "13.0", "Combine": "13.0", "CryptoKit": "13.0", "RealityKit": "13.0", "BackgroundTasks": "13.0", "LinkPresentation": "13.0", "PencilKit": "13.0", "QuickLookThumbnailing": "13.0", "VisionKit": "13.0", "CoreHaptics": "13.0", "MetricKit": "13.0", "SoundAnalysis": "13.0", "ExposureNotification": "13.5", "AppTrackingTransparency": "14.0", "WidgetKit": "14.0", "AppClip": "14.0", "UniformTypeIdentifiers": "14.0", "NearbyInteraction": "14.0", "MLCompute": "14.0", "Accessibility": "14.0", "MediaSetup": "14.0", "ScreenTime": "14.0", "AdServices": "14.3", "GroupActivities": "15.0", "ShazamKit": "15.0", "FamilyControls": "15.0", "ManagedSettings": "15.0", "DeviceActivity": "15.0", "CoreLocationUI": "15.0", "MusicKit": "15.0", "OSLog": "15.0", "DataDetection": "15.0", "ThreadNetwork": "15.0", "ProximityReader": "15.4", "RoomPlan": "16.0", "Charts": "16.0", "AppIntents": "16.0", "WeatherKit": "16.0", "SharedWithYou": "16.0", "CoreTransferable": "16.0", "ManagedSettingsUI": "16.0", "_PhotosUI_SwiftUI": "16.0", "BackgroundAssets": "16.0", "DeviceDiscoveryExtension": "16.0", "ExtensionKit": "16.0", "PushToTalk": "16.0", "SafetyKit": "16.0", "CreateMLComponents": "16.0", "Spatial": "16.0", "ActivityKit": "16.1", "Matter": "16.1", "MatterSupport": "16.1", "SwiftData": "17.0", "TipKit": "17.0", "Observation": "17.0", "Symbols": "17.0", "SensitiveContentAnalysis": "17.0", "Cinematic": "17.0", "DeveloperToolsSupport": "17.0", "WorkoutKit": "17.0", "DockKit": "17.0", "JournalingSuggestions": "17.2", "Translation": "17.4", "FinanceKit": "17.4", "BrowserEngineKit": "17.4", "BrowserEngineCore": "17.4", "AdAttributionKit": "17.4", "MarketplaceKit": "17.4", "LiveCommunicationKit": "17.4", "SwiftUICore": "18.0", "LockedCameraCapture": "18.0", "AccessorySetupKit": "18.0", "ImagePlayground": "18.1", "FoundationModels": "26.0", "AlarmKit": "26.0", "PaperKit": "26.0", "WiFiAware": "26.0", "VisualIntelligence": "26.0", "GameSave": "26.0"}, "SWIFT_LIB_INTRO": {"libswift_Concurrency.dylib": "15.0", "libswift_StringProcessing.dylib": "16.0", "libswift_RegexParser.dylib": "16.0", "libswiftDistributed.dylib": "16.0", "libswiftObservation.dylib": "17.0", "libswiftSynchronization.dylib": "18.0", "libswift_Builtin_float.dylib": "18.0", "libswift_Volatile.dylib": "18.0"}, "SWIFT_LIB_DEFAULT": "12.2", "SYMBOL_RULES": [["swift", "7SwiftUI3AppP", "14.0", "SwiftUI.App"], ["swift", "7SwiftUI11WindowGroupV", "14.0", "SwiftUI.WindowGroup"], ["swift", "7SwiftUI11StateObjectV", "14.0", "SwiftUI.StateObject"], ["swift", "7SwiftUI10AppStorageV", "14.0", "SwiftUI.AppStorage"], ["swift", "7SwiftUI12SceneStorageV", "14.0", "SwiftUI.SceneStorage"], ["swift", "7SwiftUI9LazyVGridV", "14.0", "SwiftUI.LazyVGrid"], ["swift", "7SwiftUI9LazyHGridV", "14.0", "SwiftUI.LazyHGrid"], ["swift", "7SwiftUI10LazyVStackV", "14.0", "SwiftUI.LazyVStack"], ["swift", "7SwiftUI10LazyHStackV", "14.0", "SwiftUI.LazyHStack"], ["swift", "7SwiftUI16ScrollViewReaderV", "14.0", "SwiftUI.ScrollViewReader"], ["swift", "7SwiftUI15ScrollViewProxyV", "14.0", "SwiftUI.ScrollViewProxy"], ["swift", "7SwiftUI12ProgressViewV", "14.0", "SwiftUI.ProgressView"], ["swift", "7SwiftUI5LabelV", "14.0", "SwiftUI.Label"], ["swift", "7SwiftUI4LinkV", "14.0", "SwiftUI.Link"], ["swift", "7SwiftUI10TextEditorV", "14.0", "SwiftUI.TextEditor"], ["swift", "7SwiftUI11ColorPickerV", "14.0", "SwiftUI.ColorPicker"], ["swift", "7SwiftUI4MenuV", "14.0", "SwiftUI.Menu"], ["swift", "7SwiftUI11ToolbarItemV", "14.0", "SwiftUI.ToolbarItem"], ["swift", "7SwiftUI12OutlineGroupV", "14.0", "SwiftUI.OutlineGroup"], ["swift", "7SwiftUI15DisclosureGroupV", "14.0", "SwiftUI.DisclosureGroup"], ["swift", "7SwiftUI28UIApplicationDelegateAdaptorV", "14.0", "SwiftUI.UIApplicationDelegateAdaptor"], ["swift", "7SwiftUI4ViewPAAE15fullScreenCover", "14.0", "SwiftUI.View.fullScreenCover"], ["swift", "7SwiftUI4ViewPAAE15navigationTitle", "14.0", "SwiftUI.View.navigationTitle"], ["swift", "7SwiftUI4ViewPAAE15ignoresSafeArea", "14.0", "SwiftUI.View.ignoresSafeArea"], ["swift", "7SwiftUI4ViewPAAE21matchedGeometryEffect", "14.0", "SwiftUI.View.matchedGeometryEffect"], ["swift", "7SwiftUI4ViewPAAE9onOpenURL", "14.0", "SwiftUI.View.onOpenURL"], ["swift", "7SwiftUI4ViewPAAE8textCase", "14.0", "SwiftUI.View.textCase"], ["swift", "7SwiftUI4ViewPAAE8redacted", "14.0", "SwiftUI.View.redacted"], ["swift", "7SwiftUI4ViewPAAE8onChange2of7perform", "14.0", "SwiftUI.View.onChange(of:perform:)"], ["swift", "7SwiftUI10AsyncImageV", "15.0", "SwiftUI.AsyncImage"], ["swift", "7SwiftUI10FocusStateV", "15.0", "SwiftUI.FocusState"], ["swift", "7SwiftUI6CanvasV", "15.0", "SwiftUI.Canvas"], ["swift", "7SwiftUI12TimelineViewV", "15.0", "SwiftUI.TimelineView"], ["swift", "7SwiftUI8MaterialV", "15.0", "SwiftUI.Material"], ["swift", "7SwiftUI13DismissActionV", "15.0", "SwiftUI.DismissAction"], ["swift", "7SwiftUI10ButtonRoleV", "15.0", "SwiftUI.ButtonRole"], ["swift", "7SwiftUI13RefreshActionV", "15.0", "SwiftUI.RefreshAction"], ["swift", "7SwiftUI4ViewPAAE11refreshable", "15.0", "SwiftUI.View.refreshable"], ["swift", "7SwiftUI4ViewPAAE10searchable", "15.0", "SwiftUI.View.searchable"], ["swift", "7SwiftUI4ViewPAAE12swipeActions", "15.0", "SwiftUI.View.swipeActions"], ["swift", "7SwiftUI4ViewPAAE13safeAreaInset", "15.0", "SwiftUI.View.safeAreaInset"], ["swift", "7SwiftUI4ViewPAAE8onSubmit", "15.0", "SwiftUI.View.onSubmit"], ["swift", "7SwiftUI4ViewPAAE11submitLabel", "15.0", "SwiftUI.View.submitLabel"], ["swift", "7SwiftUI4ViewPAAE18confirmationDialog", "15.0", "SwiftUI.View.confirmationDialog"], ["swift", "7SwiftUI4ViewPAAE5badge", "15.0", "SwiftUI.View.badge"], ["swift", "7SwiftUI4ViewPAAE16listRowSeparator", "15.0", "SwiftUI.View.listRowSeparator"], ["swift", "7SwiftUI4ViewPAAE15foregroundStyle", "15.0", "SwiftUI.View.foregroundStyle"], ["swift", "7SwiftUI4ViewPAAE13textSelection", "15.0", "SwiftUI.View.textSelection"], ["swift", "7SwiftUI4ViewPAAE26interactiveDismissDisabled", "15.0", "SwiftUI.View.interactiveDismissDisabled"], ["swift", "7SwiftUI4ViewPAAE16privacySensitive", "15.0", "SwiftUI.View.privacySensitive"], ["swift", "7SwiftUI4ViewPAAE4task8priority", "15.0", "SwiftUI.View.task(priority:_:)"], ["swift", "10Foundation16AttributedStringV", "15.0", "Foundation.AttributedString"], ["swift", "8StoreKit7ProductV", "15.0", "StoreKit.Product"], ["swift", "8StoreKit11TransactionV", "15.0", "StoreKit.Transaction"], ["swift", "7SwiftUI15NavigationStackV", "16.0", "SwiftUI.NavigationStack"], ["swift", "7SwiftUI14NavigationPathV", "16.0", "SwiftUI.NavigationPath"], ["swift", "7SwiftUI19NavigationSplitViewV", "16.0", "SwiftUI.NavigationSplitView"], ["swift", "7SwiftUI18PresentationDetentV", "16.0", "SwiftUI.PresentationDetent"], ["swift", "7SwiftUI9ShareLinkV", "16.0", "SwiftUI.ShareLink"], ["swift", "7SwiftUI13ImageRendererC", "16.0", "SwiftUI.ImageRenderer"], ["swift", "7SwiftUI4GridV", "16.0", "SwiftUI.Grid"], ["swift", "7SwiftUI7GridRowV", "16.0", "SwiftUI.GridRow"], ["swift", "7SwiftUI12ViewThatFitsV", "16.0", "SwiftUI.ViewThatFits"], ["swift", "7SwiftUI9AnyLayoutV", "16.0", "SwiftUI.AnyLayout"], ["swift", "7SwiftUI6LayoutP", "16.0", "SwiftUI.Layout"], ["swift", "7SwiftUI14LabeledContentV", "16.0", "SwiftUI.LabeledContent"], ["swift", "7SwiftUI15MultiDatePickerV", "16.0", "SwiftUI.MultiDatePicker"], ["swift", "7SwiftUI5GaugeV", "16.0", "SwiftUI.Gauge"], ["swift", "7SwiftUI11PasteButtonV", "16.0", "SwiftUI.PasteButton"], ["swift", "7SwiftUI12RenameButtonV", "16.0", "SwiftUI.RenameButton"], ["swift", "7SwiftUI22UIHostingConfigurationV", "16.0", "SwiftUI.UIHostingConfiguration"], ["swift", "7SwiftUI4ViewPAAE21navigationDestination", "16.0", "SwiftUI.View.navigationDestination"], ["swift", "7SwiftUI4ViewPAAE19presentationDetents", "16.0", "SwiftUI.View.presentationDetents"], ["swift", "7SwiftUI4ViewPAAE25presentationDragIndicator", "16.0", "SwiftUI.View.presentationDragIndicator"], ["swift", "7SwiftUI4ViewPAAE23scrollContentBackground", "16.0", "SwiftUI.View.scrollContentBackground"], ["swift", "7SwiftUI4ViewPAAE17toolbarBackground", "16.0", "SwiftUI.View.toolbarBackground"], ["swift", "7SwiftUI4ViewPAAE18toolbarColorScheme", "16.0", "SwiftUI.View.toolbarColorScheme"], ["swift", "7SwiftUI4ViewPAAE23scrollDismissesKeyboard", "16.0", "SwiftUI.View.scrollDismissesKeyboard"], ["swift", "7SwiftUI4ViewPAAE16scrollIndicators", "16.0", "SwiftUI.View.scrollIndicators"], ["swift", "7SwiftUI4ViewPAAE10fontWeight", "16.0", "SwiftUI.View.fontWeight"], ["swift", "7SwiftUI4ViewPAAE9draggable", "16.0", "SwiftUI.View.draggable"], ["swift", "7SwiftUI4ViewPAAE15dropDestination", "16.0", "SwiftUI.View.dropDestination"], ["swift", "7SwiftUI4ViewPAAE22presentationBackground", "16.4", "SwiftUI.View.presentationBackground"], ["swift", "7SwiftUI4ViewPAAE24presentationCornerRadius", "16.4", "SwiftUI.View.presentationCornerRadius"], ["swift", "7SwiftUI4ViewPAAE33presentationBackgroundInteraction", "16.4", "SwiftUI.View.presentationBackgroundInteraction"], ["swift", "7SwiftUI4ViewPAAE29presentationCompactAdaptation", "16.4", "SwiftUI.View.presentationCompactAdaptation"], ["swift", "7SwiftUI4ViewPAAE20scrollBounceBehavior", "16.4", "SwiftUI.View.scrollBounceBehavior"], ["swift", "8PhotosUI12PhotosPickerV", "16.0", "PhotosUI.PhotosPicker"], ["swift", "17_PhotosUI_SwiftUI12PhotosPickerV", "16.0", "_PhotosUI_SwiftUI.PhotosPicker"], ["swift", "17_StringProcessing5RegexV", "16.0", "_StringProcessing.Regex"], ["swift", "s15ContinuousClockV", "16.0", "Swift.ContinuousClock"], ["swift", "s15SuspendingClockV", "16.0", "Swift.SuspendingClock"], ["swift", "s8DurationV", "16.0", "Swift.Duration"], ["swift", "7SwiftUI22ContentUnavailableViewV", "17.0", "SwiftUI.ContentUnavailableView"], ["swift", "7SwiftUI8BindableV", "17.0", "SwiftUI.Bindable"], ["swift", "7SwiftUI21ScrollTransitionPhaseO", "17.0", "SwiftUI.ScrollTransitionPhase"], ["swift", "7SwiftUI4ViewPAAE14scrollPosition", "17.0", "SwiftUI.View.scrollPosition"], ["swift", "7SwiftUI4ViewPAAE15sensoryFeedback", "17.0", "SwiftUI.View.sensoryFeedback"], ["swift", "7SwiftUI4ViewPAAE13phaseAnimator", "17.0", "SwiftUI.View.phaseAnimator"], ["swift", "7SwiftUI4ViewPAAE16keyframeAnimator", "17.0", "SwiftUI.View.keyframeAnimator"], ["swift", "7SwiftUI4ViewPAAE22containerRelativeFrame", "17.0", "SwiftUI.View.containerRelativeFrame"], ["swift", "7SwiftUI4ViewPAAE9inspector", "17.0", "SwiftUI.View.inspector"], ["swift", "7SwiftUI4ViewPAAE20scrollTargetBehavior", "17.0", "SwiftUI.View.scrollTargetBehavior"], ["swift", "7SwiftUI4ViewPAAE18scrollTargetLayout", "17.0", "SwiftUI.View.scrollTargetLayout"], ["swift", "7SwiftUI4ViewPAAE18scrollClipDisabled", "17.0", "SwiftUI.View.scrollClipDisabled"], ["swift", "7SwiftUI4ViewPAAE14contentMargins", "17.0", "SwiftUI.View.contentMargins"], ["swift", "7SwiftUI4ViewPAAE12symbolEffect", "17.0", "SwiftUI.View.symbolEffect"], ["swift", "7SwiftUI4ViewPAAE16scrollTransition", "17.0", "SwiftUI.View.scrollTransition"], ["swift", "7SwiftUI4ViewPAAE13geometryGroup", "17.0", "SwiftUI.View.geometryGroup"], ["swift", "7SwiftUI4ViewPAAE19containerBackground", "17.0", "SwiftUI.View.containerBackground"], ["swift", "7SwiftUI4ViewPAAE8onChange2of7initial_", "17.0", "SwiftUI.View.onChange(of:initial:_:)（双参数）"], ["swift", "11Observation10ObservableP", "17.0", "Observation.Observable (@Observable)"], ["swift", "7SwiftUI12MeshGradientV", "18.0", "SwiftUI.MeshGradient"], ["swift", "7SwiftUI14ScrollPositionV", "18.0", "SwiftUI.ScrollPosition"], ["swift", "7SwiftUI3TabV", "18.0", "SwiftUI.Tab"], ["swift", "7SwiftUI10TabSectionV", "18.0", "SwiftUI.TabSection"], ["swift", "7SwiftUI24ZoomNavigationTransitionV", "18.0", "SwiftUI.ZoomNavigationTransition"], ["swift", "7SwiftUI4ViewPAAE22onScrollGeometryChange", "18.0", "SwiftUI.View.onScrollGeometryChange"], ["swift", "7SwiftUI4ViewPAAE23matchedTransitionSource", "18.0", "SwiftUI.View.matchedTransitionSource"], ["swift", "7SwiftUI4ViewPAAE20navigationTransition", "18.0", "SwiftUI.View.navigationTransition"], ["swift", "7SwiftUI4ViewPAAE18presentationSizing", "18.0", "SwiftUI.View.presentationSizing"], ["swift", "7SwiftUI4ViewPAAE11glassEffect", "26.0", "SwiftUI.View.glassEffect"], ["swift", "7SwiftUI20GlassEffectContainerV", "26.0", "SwiftUI.GlassEffectContainer"], ["objc", "UIMenu", "13.0", "ObjC 类 UIMenu"], ["objc", "UIAction", "13.0", "ObjC 类 UIAction"], ["objc", "UIContextMenuInteraction", "13.0", "ObjC 类 UIContextMenuInteraction"], ["objc", "UIContextMenuConfiguration", "13.0", "ObjC 类 UIContextMenuConfiguration"], ["objc", "UISearchTextField", "13.0", "ObjC 类 UISearchTextField"], ["objc", "UICollectionViewCompositionalLayout", "13.0", "ObjC 类 UICollectionViewCompositionalLayout"], ["objc", "UICollectionViewDiffableDataSource", "13.0", "ObjC 类 UICollectionViewDiffableDataSource"], ["objc", "UITableViewDiffableDataSource", "13.0", "ObjC 类 UITableViewDiffableDataSource"], ["objc", "NSDiffableDataSourceSnapshot", "13.0", "ObjC 类 NSDiffableDataSourceSnapshot"], ["objc", "UINavigationBarAppearance", "13.0", "ObjC 类 UINavigationBarAppearance"], ["objc", "UITabBarAppearance", "13.0", "ObjC 类 UITabBarAppearance"], ["objc", "UIToolbarAppearance", "13.0", "ObjC 类 UIToolbarAppearance"], ["objc", "UIWindowScene", "13.0", "ObjC 类 UIWindowScene"], ["objc", "UIScene", "13.0", "ObjC 类 UIScene"], ["objc", "UISceneConfiguration", "13.0", "ObjC 类 UISceneConfiguration"], ["objc", "UIImageSymbolConfiguration", "13.0", "ObjC 类 UIImageSymbolConfiguration"], ["objc", "UIFontPickerViewController", "13.0", "ObjC 类 UIFontPickerViewController"], ["objc", "UIStatusBarManager", "13.0", "ObjC 类 UIStatusBarManager"], ["objc", "UIScreenshotService", "13.0", "ObjC 类 UIScreenshotService"], ["objc", "UIPointerInteraction", "13.4", "ObjC 类 UIPointerInteraction"], ["objc", "ASAuthorizationAppleIDProvider", "13.0", "ObjC 类 ASAuthorizationAppleIDProvider"], ["objc", "ASAuthorizationController", "13.0", "ObjC 类 ASAuthorizationController"], ["objc", "ASAuthorizationAppleIDButton", "13.0", "ObjC 类 ASAuthorizationAppleIDButton"], ["objc", "ASWebAuthenticationSession", "12.0", "ObjC 类 ASWebAuthenticationSession"], ["objc", "BGTaskScheduler", "13.0", "ObjC 类 BGTaskScheduler"], ["objc", "BGAppRefreshTaskRequest", "13.0", "ObjC 类 BGAppRefreshTaskRequest"], ["objc", "BGProcessingTaskRequest", "13.0", "ObjC 类 BGProcessingTaskRequest"], ["objc", "LPLinkView", "13.0", "ObjC 类 LPLinkView"], ["objc", "LPMetadataProvider", "13.0", "ObjC 类 LPMetadataProvider"], ["objc", "VNRecognizeTextRequest", "13.0", "ObjC 类 VNRecognizeTextRequest"], ["objc", "VNDocumentCameraViewController", "13.0", "ObjC 类 VNDocumentCameraViewController"], ["objc", "PKCanvasView", "13.0", "ObjC 类 PKCanvasView"], ["objc", "QLThumbnailGenerator", "13.0", "ObjC 类 QLThumbnailGenerator"], ["objc", "MXMetricManager", "13.0", "ObjC 类 MXMetricManager"], ["objc", "CHHapticEngine", "13.0", "ObjC 类 CHHapticEngine"], ["objc", "NSPersistentCloudKitContainer", "13.0", "ObjC 类 NSPersistentCloudKitContainer"], ["objc", "WKWebpagePreferences", "13.0", "ObjC 类 WKWebpagePreferences"], ["objc", "PHPickerViewController", "14.0", "ObjC 类 PHPickerViewController"], ["objc", "PHPickerConfiguration", "14.0", "ObjC 类 PHPickerConfiguration"], ["objc", "PHPickerFilter", "14.0", "ObjC 类 PHPickerFilter"], ["objc", "UIColorPickerViewController", "14.0", "ObjC 类 UIColorPickerViewController"], ["objc", "UIColorWell", "14.0", "ObjC 类 UIColorWell"], ["objc", "UIDeferredMenuElement", "14.0", "ObjC 类 UIDeferredMenuElement"], ["objc", "UIListContentConfiguration", "14.0", "ObjC 类 UIListContentConfiguration"], ["objc", "UIBackgroundConfiguration", "14.0", "ObjC 类 UIBackgroundConfiguration"], ["objc", "UICollectionLayoutListConfiguration", "14.0", "ObjC 类 UICollectionLayoutListConfiguration"], ["objc", "UIActivityItemsConfiguration", "14.0", "ObjC 类 UIActivityItemsConfiguration"], ["objc", "ATTrackingManager", "14.0", "ObjC 类 ATTrackingManager"], ["objc", "UTType", "14.0", "ObjC 类 UTType"], ["objc", "WKContentWorld", "14.0", "ObjC 类 WKContentWorld"], ["objc", "WKPDFConfiguration", "14.0", "ObjC 类 WKPDFConfiguration"], ["objc", "WKFindConfiguration", "14.0", "ObjC 类 WKFindConfiguration"], ["objc", "SKOverlay", "14.0", "ObjC 类 SKOverlay"], ["objc", "AAAttribution", "14.3", "ObjC 类 AAAttribution"], ["objc", "UISheetPresentationController", "15.0", "ObjC 类 UISheetPresentationController"], ["objc", "UISheetPresentationControllerDetent", "15.0", "ObjC 类 UISheetPresentationControllerDetent"], ["objc", "UIButtonConfiguration", "15.0", "ObjC 类 UIButtonConfiguration"], ["objc", "UIToolTipInteraction", "15.0", "ObjC 类 UIToolTipInteraction"], ["objc", "NSTextLayoutManager", "15.0", "ObjC 类 NSTextLayoutManager"], ["objc", "NSTextContentStorage", "15.0", "ObjC 类 NSTextContentStorage"], ["objc", "NSTextAttachmentViewProvider", "15.0", "ObjC 类 NSTextAttachmentViewProvider"], ["objc", "CLLocationButton", "15.0", "ObjC 类 CLLocationButton"], ["objc", "UICalendarView", "16.0", "ObjC 类 UICalendarView"], ["objc", "UIEditMenuInteraction", "16.0", "ObjC 类 UIEditMenuInteraction"], ["objc", "UIFindInteraction", "16.0", "ObjC 类 UIFindInteraction"], ["objc", "UIWindowSceneGeometryPreferencesIOS", "16.0", "ObjC 类 UIWindowSceneGeometryPreferencesIOS"], ["objc", "UIPageControlTimerProgress", "17.0", "ObjC 类 UIPageControlTimerProgress"], ["objc", "UIPasteControl", "16.0", "ObjC 类 UIPasteControl"], ["objc", "ASAuthorizationPlatformPublicKeyCredentialProvider", "16.0", "ObjC 类 ASAuthorizationPlatformPublicKeyCredentialProvider"], ["objc", "SWHighlightCenter", "16.0", "ObjC 类 SWHighlightCenter"], ["objc", "UIContentUnavailableView", "17.0", "ObjC 类 UIContentUnavailableView"], ["objc", "UIContentUnavailableConfiguration", "17.0", "ObjC 类 UIContentUnavailableConfiguration"], ["objc", "UIHoverStyle", "17.0", "ObjC 类 UIHoverStyle"], ["objc", "UIUpdateLink", "18.0", "ObjC 类 UIUpdateLink"], ["objc", "UITab", "18.0", "ObjC 类 UITab"], ["objc", "UITabGroup", "18.0", "ObjC 类 UITabGroup"], ["objc", "UIZoomTransitionOptions", "18.0", "ObjC 类 UIZoomTransitionOptions"], ["objc", "CNContactAccessButton", "18.0", "ObjC 类 CNContactAccessButton"], ["objc", "UIGlassEffect", "26.0", "ObjC 类 UIGlassEffect"], ["objc", "UIGlassContainerEffect", "26.0", "ObjC 类 UIGlassContainerEffect"]], "INJECT_NAMES": ["cydiasubstrate", "libsubstrate", "substrate.dylib", "ellekit", "libellekit", "libhooker", "libsubstitute", "substitute", "zxpluginsinject", "libloader", "tweakinject", "frida", "fishhook", "rocketbootstrap", "libcycript", "libblackbox", "satella", "flex", "libsandy", "sideloadfix", "livecontainer", "alderis", "cephei", "orion", "revealserver", "appsync", "libroot", "libkrw", "libdimentio"], "CAPABILITY_LABELS": {"arm64": "64位芯片(arm64)", "armv7": "armv7", "metal": "Metal GPU", "arkit": "ARKit", "nfc": "NFC", "telephony": "蜂窝电话", "gps": "GPS", "location-services": "定位服务", "wifi": "Wi-Fi", "bluetooth-le": "低功耗蓝牙", "healthkit": "健康(HealthKit)", "gamekit": "Game Center", "microphone": "麦克风", "still-camera": "相机", "video-camera": "摄像", "front-facing-camera": "前置相机", "accelerometer": "加速计", "gyroscope": "陀螺仪", "magnetometer": "磁力计", "opengles-2": "OpenGL ES 2", "opengles-3": "OpenGL ES 3", "iphone-ipad-minimum-performance-a12": "至少 A12 芯片", "iphone-performance-gaming-tier": "游戏级性能芯片(A17 Pro+)"}};
+var TOOL_VERSION = T.TOOL_VERSION, FRAMEWORK_INTRO = T.FRAMEWORK_INTRO, SWIFT_LIB_INTRO = T.SWIFT_LIB_INTRO,
+    SWIFT_LIB_DEFAULT = T.SWIFT_LIB_DEFAULT, SYMBOL_RULES = T.SYMBOL_RULES, INJECT_NAMES = T.INJECT_NAMES,
+    CAPABILITY_LABELS = T.CAPABILITY_LABELS || {};
+var OBJC_RULES = {}, SWIFT_RULES = [];
+SYMBOL_RULES.forEach(function (r) { if (r[0] === "objc") OBJC_RULES[r[1]] = r; else if (r[0] === "swift") SWIFT_RULES.push(r); });
+
+// ---------- 通用 ----------
+function S(x) { return (x === null || x === undefined) ? "None" : (x === true ? "True" : x === false ? "False" : String(x)); }
+function pyStr(x) { return (x === null || x === undefined) ? null : String(x); }
+function vparse(s) {
+  if (s === null || s === undefined) return null;
+  var parts = [], xs = String(s).trim().split(".");
+  for (var i = 0; i < xs.length; i++) {
+    var x = xs[i]; if (x === "") continue;
+    if (!/^\s*[+-]?\d+\s*$/.test(x)) return null;
+    parts.push(parseInt(x, 10));
+  }
+  if (!parts.length) return null;
+  while (parts.length < 3) parts.push(0);
+  return parts.slice(0, 3);
+}
+function vcmp(a, b) { for (var i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; } return 0; }
+function vfmt(t) { if (!t) return null; if (t[2]) return t[0] + "." + t[1] + "." + t[2]; return t[0] + "." + t[1]; }
+function vmax() { var m = null; for (var i = 0; i < arguments.length; i++) { var v = arguments[i]; if (v && (!m || vcmp(v, m) > 0)) m = v; } return m; }
+function vmaxArr(arr) { return vmax.apply(null, arr); }
+function vnorm(s) { return s === null || s === undefined ? null : vfmt(vparse(s)); }
+function mvers(v) { return [v >>> 16, (v >>> 8) & 0xff, v & 0xff]; }
+function nfc(s) { return s.normalize ? s.normalize("NFC") : s; }
+function hex(b) { var s = ""; for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16); return s; }
+function bytesEq(a, b) { if (!a || !b || a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+function isZero(a) { for (var i = 0; i < a.length; i++) if (a[i]) return false; return true; }
+function pyCmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+function fmtXcode(code) {
+  if (!code) return "None";
+  var s = String(code).trim();
+  if (/^\d{4}$/.test(s)) {
+    var maj = parseInt(s.slice(0, 2), 10), mn = parseInt(s[2], 10), pat = parseInt(s[3], 10);
+    var ver = pat ? (maj + "." + mn + "." + pat) : (maj + "." + mn);
+    return s + " (Xcode " + ver + ")";
+  }
+  return s;
+}
+function fmtCapabilities(caps) {
+  if (!caps) return null;
+  var items = [];
+  if (Array.isArray(caps)) {
+    for (var i = 0; i < caps.length; i++) {
+      var ks = String(caps[i]);
+      var lbl = Object.prototype.hasOwnProperty.call(CAPABILITY_LABELS, ks) ? CAPABILITY_LABELS[ks] : null;
+      items.push(lbl ? (ks + "(" + lbl + ")") : ks);
+    }
+  } else if (isDict(caps)) {
+    sortStr(Object.keys(caps)).forEach(function (k) {
+      if (caps[k] === false) return;
+      var lbl2 = Object.prototype.hasOwnProperty.call(CAPABILITY_LABELS, k) ? CAPABILITY_LABELS[k] : null;
+      items.push(lbl2 ? (k + "(" + lbl2 + ")") : k);
+    });
+  }
+  return items.length ? items.join("、") : null;
+}
+
+var UTF8 = new TextDecoder("utf-8");
+function utf8(b) { return UTF8.decode(b); }
+function u32le(d, p) { if (p < 0 || p + 4 > d.length) throw new Error("越界读取"); return (d[p] | (d[p + 1] << 8) | (d[p + 2] << 16) | (d[p + 3] << 24)) >>> 0; }
+function u16le(d, p) { if (p < 0 || p + 2 > d.length) throw new Error("越界读取"); return d[p] | (d[p + 1] << 8); }
+function u64le(d, p) { return u32le(d, p) + u32le(d, p + 4) * 4294967296; }
+function u32be(d, p) { if (p < 0 || p + 4 > d.length) throw new Error("越界读取"); return ((d[p] << 24) | (d[p + 1] << 16) | (d[p + 2] << 8) | d[p + 3]) >>> 0; }
+function u64be(d, p) { return u32be(d, p) * 4294967296 + u32be(d, p + 4); }
+function findByte(d, v, p, end) { if (end === undefined) end = d.length; for (var i = p; i < end; i++) if (d[i] === v) return i; return -1; }
+function findBytes(d, pat, p) {
+  outer: for (var i = p; i <= d.length - pat.length; i++) { for (var j = 0; j < pat.length; j++) if (d[i + j] !== pat[j]) continue outer; return i; }
+  return -1;
+}
+function cstr(d, p, end) {
+  var lim = end !== undefined ? Math.min(end, d.length) : d.length;
+  if (p < 0 || p >= lim) return "";
+  var e = findByte(d, 0, p, lim); if (e < 0) e = lim;
+  return utf8(d.subarray(p, e));
+}
+function asciiStartsWith(d, s) { if (d.length < s.length) return false; for (var i = 0; i < s.length; i++) if (d[i] !== s.charCodeAt(i)) return false; return true; }
+function yieldUI() { return new Promise(function (r) { setTimeout(r, 0); }); }
+
+var CPU_NAMES = { 7: "x86", 0x01000007: "x86_64", 12: "arm", 0x0100000c: "arm64", 0x0200000c: "arm64_32" };
+function cpuName(ct, st) {
+  if (ct === 12) return ({ 9: "armv7", 11: "armv7s", 6: "armv6", 12: "armv7k" })[st & 0xffffff] || "arm";
+  if (ct === 0x0100000c) return (st & 0xffffff) === 2 ? "arm64e" : "arm64";
+  return CPU_NAMES[ct] || ("cpu" + ct);
+}
+var PLATFORMS = { 1: "macOS", 2: "iOS", 3: "tvOS", 4: "watchOS", 5: "bridgeOS", 6: "MacCatalyst", 7: "iOSSimulator",
+  8: "tvOSSimulator", 9: "watchOSSimulator", 10: "DriverKit", 11: "visionOS", 12: "visionOSSimulator" };
+function isMacho(h) {
+  if (h.length < 8) return false;
+  var m = u32be(h, 0);
+  if (m === 0xcffaedfe || m === 0xcefaedfe) return true;
+  if (m === 0xcafebabe || m === 0xcafebabf) { var n = u32be(h, 4); return n > 0 && n < 20; }
+  return false;
+}
+function readUleb(d, p) { var r = 0, s = 1; for (;;) { if (p >= d.length) throw new Error("ULEB 越界读取"); var b = d[p++]; r += (b & 0x7f) * s; s *= 128; if (b < 0x80) return [r, p]; } }
+function readSleb(d, p) { var r = 0, s = 1; for (;;) { if (p >= d.length) throw new Error("SLEB 越界读取"); var b = d[p++]; r += (b & 0x7f) * s; s *= 128; if (b < 0x80) { if (b & 0x40) r -= s; return [r, p]; } } }
+
+// ---------- Mach-O ----------
+var DYLIB_CMDS = { 0xc: "load", 0x80000018: "weak", 0x8000001f: "reexport", 0x20: "lazy", 0x80000023: "upward" };
+function parseMacho(data) {
+  if (data.length < 8) return [parseThin(data, 0, data.length)];
+  var m = u32be(data, 0), out = [];
+  if (m === 0xcafebabe || m === 0xcafebabf) {
+    var is64 = m === 0xcafebabf, n = u32be(data, 4), p = 8, entSz = is64 ? 32 : 20;
+    if (n === 0 || n >= 20) return [parseThin(data, 0, data.length)];
+    for (var i = 0; i < n; i++) {
+      if (p + entSz > data.length) break;
+      var off, size;
+      if (is64) { off = u64be(data, p + 8); size = u64be(data, p + 16); p += 32; }
+      else { off = u32be(data, p + 8); size = u32be(data, p + 12); p += 20; }
+      out.push(parseThin(data, off, size));
+    }
+  } else out.push(parseThin(data, 0, data.length));
+  return out;
+}
+function parseThin(data, base, size) {
+  var sl = { arch: "?", offset: base, size: size, filetype: null, platform: null, minos: null, sdk: null,
+    version_source: null, encrypted: null, dylibs: [], id_dylib: null, rpaths: [], errors: [] };
+  try { _parseThin(data, base, size, sl); } catch (e) { sl.errors.push("解析失败: " + (e && e.message || e)); }
+  return sl;
+}
+function _parseThin(data, base, size, sl) {
+  if (base < 0 || base + 28 > data.length) throw new Error("Mach-O 头部越界");
+  var endLim = size > 0 ? Math.min(data.length, base + size) : data.length;
+  var magic = u32be(data, base), is64;
+  if (magic === 0xcffaedfe) is64 = true; else if (magic === 0xcefaedfe) is64 = false; else throw new Error("不是 Mach-O");
+  var hdrSz = is64 ? 32 : 28;
+  if (base + hdrSz > endLim) throw new Error("Mach-O 头部不完整");
+  var ct = u32le(data, base + 4), st = u32le(data, base + 8), ft = u32le(data, base + 12), ncmds = u32le(data, base + 16),
+      sizeofcmds = u32le(data, base + 20), flags = u32le(data, base + 24);
+  sl.arch = cpuName(ct, st); sl.filetype = ft;
+  if (ncmds > 100000) throw new Error("load command 数量异常 (" + ncmds + ")");
+  var p = base + hdrSz, cmdsEnd = Math.min(endLim, p + sizeofcmds), lcs = {}, dylibList = [];
+  for (var i = 0; i < ncmds; i++) {
+    if (p + 8 > cmdsEnd) throw new Error("load command 越界");
+    var cmd = u32le(data, p), cmdsize = u32le(data, p + 4);
+    if (cmdsize < 8 || p + cmdsize > endLim) throw new Error("load command 大小异常");
+    var c = data.subarray(p, p + cmdsize);
+    if (DYLIB_CMDS[cmd] !== undefined || cmd === 0xd) {
+      if (c.length >= 12) {
+        var name = cstr(c, u32le(c, 8));
+        if (cmd === 0xd) sl.id_dylib = name;
+        else dylibList.push({ path: name, kind: DYLIB_CMDS[cmd], weak: cmd === 0x80000018 });
+      }
+    } else if (cmd === 0x32 && c.length >= 20) {
+      var plat = u32le(c, 8), mn = u32le(c, 12), sdk = u32le(c, 16);
+      if (sl.version_source !== "LC_BUILD_VERSION" || sl.minos === null) {
+        sl.platform = PLATFORMS[plat] || ("platform" + plat);
+        sl.minos = vfmt(mvers(mn)); sl.sdk = vfmt(mvers(sdk));
+        sl.version_source = "LC_BUILD_VERSION"; sl.minos_fileoff = p + 12 - base;
+      }
+    } else if ((cmd === 0x25 || cmd === 0x2f || cmd === 0x24 || cmd === 0x30) && c.length >= 16) {
+      var ver = u32le(c, 8), sdk2 = u32le(c, 12);
+      if (sl.minos === null) {
+        sl.platform = { 0x25: "iOS", 0x2f: "tvOS", 0x24: "macOS", 0x30: "watchOS" }[cmd];
+        sl.minos = vfmt(mvers(ver)); sl.sdk = vfmt(mvers(sdk2));
+        sl.version_source = "LC_VERSION_MIN_" + { 0x25: "IPHONEOS", 0x2f: "TVOS", 0x24: "MACOSX", 0x30: "WATCHOS" }[cmd];
+        sl.minos_fileoff = p + 8 - base;
+      }
+    } else if ((cmd === 0x21 || cmd === 0x2c) && c.length >= 20) {
+      var co = u32le(c, 8), cs = u32le(c, 12), cid = u32le(c, 16);
+      sl.encrypted = cid; lcs.crypt = [co, cs, cid];
+    } else if (cmd === 0x8000001c && c.length >= 12) {
+      sl.rpaths.push(cstr(c, u32le(c, 8)));
+    } else if (cmd === 0x2 && c.length >= 24) lcs.symtab = [u32le(c, 8), u32le(c, 12), u32le(c, 16), u32le(c, 20)];
+    else if ((cmd === 0x22 || cmd === 0x80000022) && c.length >= 48) { var a = []; for (var k = 0; k < 10; k++) a.push(u32le(c, 8 + 4 * k)); lcs.dyldinfo = a; }
+    else if (cmd === 0x80000034 && c.length >= 16) lcs.chained = [u32le(c, 8), u32le(c, 12)];
+    else if (cmd === 0x1d && c.length >= 16) lcs.codesig = [u32le(c, 8), u32le(c, 12)];
+    p += cmdsize;
+  }
+  sl.dylibs = dylibList;
+  sl.load_commands_end = hdrSz + sizeofcmds;
+  var imports = new Map();
+  function add(sym, ordv, weak, prio) {
+    var cur = imports.get(sym);
+    if (cur === undefined || prio > cur[2] || (prio === cur[2] && cur[1] && !weak)) imports.set(sym, [ordv, weak, prio]);
+  }
+  if (lcs.chained) {
+    var h = base + lcs.chained[0];
+    if (h + 28 <= endLim) {
+      var impOff = u32le(data, h + 8), symOff = u32le(data, h + 12), impCnt = u32le(data, h + 16), impFmt = u32le(data, h + 20), symFmt = u32le(data, h + 24);
+      if (symFmt !== 0) sl.errors.push("chained fixups 符号表被压缩，未解析");
+      else {
+        var q = h + impOff;
+        for (var ii = 0; ii < impCnt; ii++) {
+          var lo, weak, noff, ordv;
+          if (impFmt === 1 || impFmt === 2) {
+            if (q + 4 > endLim) break;
+            var v = u32le(data, q); q += impFmt === 1 ? 4 : 8;
+            lo = v & 0xff; weak = !!((v >>> 8) & 1); noff = v >>> 9; ordv = lo >= 0xf0 ? lo - 256 : lo;
+          } else if (impFmt === 3) {
+            if (q + 8 > endLim) break;
+            var vlo = u32le(data, q), vhi = u32le(data, q + 4); q += 16;
+            lo = vlo & 0xffff; weak = !!((vlo >>> 16) & 1); noff = vhi; ordv = lo >= 0xfff0 ? lo - 65536 : lo;
+          } else { sl.errors.push("未知 chained import 格式 " + impFmt); break; }
+          add(cstr(data, h + symOff + noff, endLim), ordv, weak, 2);
+        }
+      }
+    }
+  }
+  if (lcs.dyldinfo) {
+    var di = lcs.dyldinfo, pairs = [[di[2], di[3], false], [di[6], di[7], false], [di[4], di[5], true]];
+    for (var pi = 0; pi < pairs.length; pi++) {
+      var o = pairs[pi][0], s = pairs[pi][1], forceWeak = pairs[pi][2];
+      if (!o || !s) continue;
+      var d = data.subarray(base + o, Math.min(base + o + s, endLim));
+      var qq = 0, ov = 0, sym = null, wk = forceWeak, r;
+      while (qq < d.length) {
+        var b = d[qq++], op = b & 0xf0, imm = b & 0x0f;
+        if (op === 0x00) {}
+        else if (op === 0x10) ov = imm;
+        else if (op === 0x20) { r = readUleb(d, qq); ov = r[0]; qq = r[1]; }
+        else if (op === 0x30) ov = imm === 0 ? 0 : (imm | 0xf0) - 256;
+        else if (op === 0x40) {
+          var e = findByte(d, 0, qq); if (e < 0) e = d.length - 1;
+          sym = utf8(d.subarray(qq, e)); qq = e + 1; wk = forceWeak || !!(imm & 1);
+        }
+        else if (op === 0x50) {}
+        else if (op === 0x60) { qq = readSleb(d, qq)[1]; }
+        else if (op === 0x70 || op === 0x80) { qq = readUleb(d, qq)[1]; }
+        else if (op === 0x90 || op === 0xb0) { if (sym !== null) add(sym, ov, wk, 2); }
+        else if (op === 0xa0) { qq = readUleb(d, qq)[1]; if (sym !== null) add(sym, ov, wk, 2); }
+        else if (op === 0xc0) { qq = readUleb(d, qq)[1]; qq = readUleb(d, qq)[1]; if (sym !== null) add(sym, ov, wk, 2); }
+        else if (op === 0xd0) { if (imm === 0) qq = readUleb(d, qq)[1]; }
+        else break;
+      }
+    }
+  }
+  if (lcs.symtab) {
+    var symoff = lcs.symtab[0], nsyms = lcs.symtab[1], stroff = lcs.symtab[2], strsize = lcs.symtab[3];
+    var twolevel = !!(flags & 0x80), es = is64 ? 16 : 12, sbase = base + symoff;
+    var strs = data.subarray(base + stroff, Math.min(base + stroff + strsize, endLim));
+    var maxSyms = Math.max(0, Math.floor((endLim - sbase) / es));
+    var limSyms = Math.min(nsyms, maxSyms);
+    for (var si = 0; si < limSyms; si++) {
+      var ee = sbase + si * es;
+      var nstrx = u32le(data, ee), ntype = data[ee + 4], ndesc = u16le(data, ee + 6);
+      if (ntype & 0xe0) continue;
+      if ((ntype & 0x0e) !== 0 || !(ntype & 1)) continue;
+      var nz = is64 ? (u32le(data, ee + 8) === 0 && u32le(data, ee + 12) === 0) : u32le(data, ee + 8) === 0;
+      if (!nz) continue;
+      var sname = cstr(strs, nstrx), lo2 = (ndesc >> 8) & 0xff;
+      var od = twolevel ? (lo2 >= 0xfe ? lo2 - 256 : lo2) : -2;
+      add(sname, od, !!(ndesc & 0x40), 1);
+    }
+  }
+  sl._imports = imports; sl._lcs = lcs; sl._is64 = is64;
+}
+
+// ---------- 哈希（优先 WebCrypto，支持批量并发；不可用时纯 JS） ----------
+var HASH_MODE = { native: true };
+function _shaPad(d) {
+  var n = d.length, tot = ((n + 9 + 63) >> 6) << 6, b = new Uint8Array(tot);
+  b.set(d); b[n] = 0x80;
+  var bits = n * 8, hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
+  b[tot - 8] = hi >>> 24; b[tot - 7] = hi >>> 16; b[tot - 6] = hi >>> 8; b[tot - 5] = hi;
+  b[tot - 4] = lo >>> 24; b[tot - 3] = lo >>> 16; b[tot - 2] = lo >>> 8; b[tot - 1] = lo;
+  return b;
+}
+function _out(h) { var o = new Uint8Array(h.length * 4); for (var i = 0; i < h.length; i++) { o[4 * i] = h[i] >>> 24; o[4 * i + 1] = h[i] >>> 16; o[4 * i + 2] = h[i] >>> 8; o[4 * i + 3] = h[i]; } return o; }
+function sha1js(d) {
+  var b = _shaPad(d), w = new Int32Array(80), h0 = 0x67452301, h1 = 0xefcdab89 | 0, h2 = 0x98badcfe | 0, h3 = 0x10325476, h4 = 0xc3d2e1f0 | 0;
+  for (var off = 0; off < b.length; off += 64) {
+    for (var i = 0; i < 16; i++) w[i] = (b[off + 4 * i] << 24) | (b[off + 4 * i + 1] << 16) | (b[off + 4 * i + 2] << 8) | b[off + 4 * i + 3];
+    for (i = 16; i < 80; i++) { var x = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]; w[i] = (x << 1) | (x >>> 31); }
+    var a = h0, bb = h1, c = h2, dd = h3, e = h4;
+    for (i = 0; i < 80; i++) {
+      var f, k;
+      if (i < 20) { f = (bb & c) | (~bb & dd); k = 0x5a827999; }
+      else if (i < 40) { f = bb ^ c ^ dd; k = 0x6ed9eba1; }
+      else if (i < 60) { f = (bb & c) | (bb & dd) | (c & dd); k = 0x8f1bbcdc | 0; }
+      else { f = bb ^ c ^ dd; k = 0xca62c1d6 | 0; }
+      var t = (((a << 5) | (a >>> 27)) + f + e + k + w[i]) | 0;
+      e = dd; dd = c; c = (bb << 30) | (bb >>> 2); bb = a; a = t;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + bb) | 0; h2 = (h2 + c) | 0; h3 = (h3 + dd) | 0; h4 = (h4 + e) | 0;
+  }
+  return _out([h0, h1, h2, h3, h4]);
+}
+var K256 = new Int32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256js(d) {
+  var b = _shaPad(d), w = new Int32Array(64);
+  var H = new Int32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  for (var off = 0; off < b.length; off += 64) {
+    for (var i = 0; i < 16; i++) w[i] = (b[off + 4 * i] << 24) | (b[off + 4 * i + 1] << 16) | (b[off + 4 * i + 2] << 8) | b[off + 4 * i + 3];
+    for (i = 16; i < 64; i++) {
+      var x = w[i - 15], y = w[i - 2];
+      var s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      var s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    var a = H[0], bb = H[1], c = H[2], dd = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (i = 0; i < 64; i++) {
+      var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      var ch = (e & f) ^ (~e & g);
+      var t1 = (h + S1 + ch + K256[i] + w[i]) | 0;
+      var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      var mj = (a & bb) ^ (a & c) ^ (bb & c);
+      var t2 = (S0 + mj) | 0;
+      h = g; g = f; f = e; e = (dd + t1) | 0; dd = c; c = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    H[0] += a; H[1] += bb; H[2] += c; H[3] += dd; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+  }
+  return _out(H);
+}
+function _subtle() { try { return (HASH_MODE.native && typeof crypto !== "undefined" && crypto.subtle && crypto.subtle.digest) ? crypto.subtle : null; } catch (e) { return null; } }
+async function hdig(name, b) {
+  var s = _subtle();
+  if (s) { try { return new Uint8Array(await s.digest(name === "sha1" ? "SHA-1" : "SHA-256", b)); } catch (e) {} }
+  return name === "sha1" ? sha1js(b) : sha256js(b);
+}
+
+// ---------- plist ----------
+function PyReal(v) { this.v = v; }
+PyReal.prototype.toString = function () {
+  var v = this.v;
+  if (isFinite(v) && Math.floor(v) === v && Math.abs(v) < 1e16) return v.toFixed(1);
+  if (v === Infinity) return "inf"; if (v === -Infinity) return "-inf"; if (v !== v) return "nan";
+  return String(v);
+};
+PyReal.prototype.toJSON = function () { return this.v; };
+function PlistDate(iso) { this.iso = iso; }
+PlistDate.prototype.toString = function () { return this.iso.replace("T", " ").replace("Z", ""); };
+PlistDate.prototype.toJSON = function () { return this.iso; };
+function isDict(x) { return x !== null && typeof x === "object" && !Array.isArray(x) && !(x instanceof Uint8Array) && !(x instanceof PyReal) && !(x instanceof PlistDate); }
+function dget(o, k) { return (isDict(o) && Object.prototype.hasOwnProperty.call(o, k)) ? o[k] : undefined; }
+function newDict() { return Object.create(null); }
+
+function parsePlist(b) {
+  if (asciiStartsWith(b, "bplist00")) return parseBplist(b);
+  var s = b, start = 0;
+  if (s[0] === 0xef && s[1] === 0xbb && s[2] === 0xbf) start = 3;
+  var txt = utf8(s.subarray(start)).replace(/^\s+/, "");
+  if (txt.indexOf("<?xml") === 0 || txt.indexOf("<plist") === 0 || txt.indexOf("<!DOCTYPE") === 0) return parseXmlPlist(txt);
+  throw new Error("Invalid file");
+}
+function xmlUnescape(s) {
+  return s.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, function (m, g) {
+    if (g[0] === "#") { var c = g[1] === "x" ? parseInt(g.slice(2), 16) : parseInt(g.slice(1), 10); return String.fromCodePoint(c); }
+    return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[g];
+  });
+}
+function b64decode(s) {
+  s = s.replace(/[^A-Za-z0-9+/]/g, "");
+  var A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", out = [], buf = 0, bits = 0;
+  for (var i = 0; i < s.length; i++) { buf = (buf << 6) | A.indexOf(s[i]); bits += 6; if (bits >= 8) { bits -= 8; out.push((buf >> bits) & 0xff); } }
+  return new Uint8Array(out);
+}
+function parseXmlPlist(txt) {
+  txt = txt.replace(/\r\n?/g, "\n");
+  var re = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<!\[CDATA\[([\s\S]*?)\]\]>|<(\/?)([A-Za-z_][\w.-]*)[^>]*?(\/?)>|([^<]+)/g;
+  var stack = [], root, haveRoot = false, text = null, m;
+  function put(v) {
+    if (!stack.length) { root = v; haveRoot = true; return; }
+    var top = stack[stack.length - 1];
+    if (Array.isArray(top.v)) top.v.push(v);
+    else { if (top.key === null) throw new Error("missing key for dictionary value"); top.v[top.key] = v; top.key = null; }
+  }
+  while ((m = re.exec(txt))) {
+    if (m[1] !== undefined) { if (text !== null) text += m[1]; continue; }
+    if (m[5] !== undefined) { if (text !== null) text += xmlUnescape(m[5]); continue; }
+    if (!m[3]) continue;
+    var close = m[2] === "/", tag = m[3], selfc = m[4] === "/";
+    if (!close) {
+      if (tag === "plist") continue;
+      if (tag === "dict" || tag === "array") {
+        var o = tag === "dict" ? { v: newDict(), key: null } : { v: [] };
+        if (selfc) { put(o.v); } else stack.push(o);
+        continue;
+      }
+      if (tag === "true" || tag === "false") { put(tag === "true"); continue; }
+      if (selfc) { text = ""; } else { text = ""; continue; }
+    }
+    if (tag === "plist") continue;
+    if (tag === "dict" || tag === "array") { var t = stack.pop(); if (t.key) throw new Error("missing value for key"); put(t.v); continue; }
+    if (tag === "true" || tag === "false") continue;
+    var tx = text || ""; text = null;
+    if (tag === "key") { var top = stack[stack.length - 1]; if (!top || Array.isArray(top.v)) throw new Error("unexpected key"); top.key = tx; }
+    else if (tag === "string") put(tx);
+    else if (tag === "integer") { var iv = tx.trim(); put(/^0x/i.test(iv) ? parseInt(iv, 16) : parseInt(iv, 10)); }
+    else if (tag === "real") put(new PyReal(parseFloat(tx)));
+    else if (tag === "data") put(b64decode(tx));
+    else if (tag === "date") put(new PlistDate(tx.trim()));
+    else throw new Error("unknown tag " + tag);
+  }
+  if (!haveRoot) throw new Error("no plist root");
+  return root;
+}
+function parseBplist(b) {
+  var n = b.length;
+  if (n < 40) throw new Error("bplist too short");
+  var tr = n - 32, offSize = b[tr + 6], refSize = b[tr + 7];
+  var numObj = u64be(b, tr + 8), top = u64be(b, tr + 16), tableOff = u64be(b, tr + 24);
+  function rdn(p, sz) { var v = 0; for (var i = 0; i < sz; i++) v = v * 256 + b[p + i]; return v; }
+  var offs = [];
+  for (var i = 0; i < numObj; i++) offs.push(rdn(tableOff + i * offSize, offSize));
+  var depth = 0;
+  function cnt(p, info) {
+    if (info !== 0xf) return [info, p + 1];
+    var m = b[p + 1], sz = 1 << (m & 0xf);
+    return [rdn(p + 2, sz), p + 2 + sz];
+  }
+  function obj(ref) {
+    if (++depth > 512) throw new Error("bplist too deep");
+    try {
+      var p = offs[ref]; if (p === undefined) throw new Error("bad ref");
+      var tok = b[p], hi = tok >> 4, info = tok & 0xf, r;
+      if (tok === 0x00) return null;
+      if (tok === 0x08) return false;
+      if (tok === 0x09) return true;
+      if (hi === 0x1) {
+        var sz = 1 << info;
+        if (sz === 8) { var h = u32be(b, p + 1), l = u32be(b, p + 5); return (h & 0x80000000) ? -((~h >>> 0) * 4294967296 + (~l >>> 0) + 1) : h * 4294967296 + l; }
+        if (sz === 16) return rdn(p + 9, 8);
+        return rdn(p + 1, sz);
+      }
+      if (hi === 0x2) { var dv = new DataView(b.buffer, b.byteOffset + p + 1, 1 << info); return new PyReal(info === 2 ? dv.getFloat32(0) : dv.getFloat64(0)); }
+      if (tok === 0x33) { var dv2 = new DataView(b.buffer, b.byteOffset + p + 1, 8), sec = dv2.getFloat64(0);
+        var dt = new Date(Date.UTC(2001, 0, 1) + sec * 1000); return new PlistDate(dt.toISOString().replace(/\.\d+Z$/, "Z")); }
+      if (hi === 0x4) { r = cnt(p, info); return b.slice(r[1], r[1] + r[0]); }
+      if (hi === 0x5) { r = cnt(p, info); var s = ""; for (var i = 0; i < r[0]; i++) s += String.fromCharCode(b[r[1] + i]); return s; }
+      if (hi === 0x6) { r = cnt(p, info); var u = ""; for (var j = 0; j < r[0]; j++) u += String.fromCharCode((b[r[1] + 2 * j] << 8) | b[r[1] + 2 * j + 1]); return u; }
+      if (hi === 0x8) return rdn(p + 1, info + 1);
+      if (hi === 0xa || hi === 0xc) { r = cnt(p, info); var arr = []; for (var k = 0; k < r[0]; k++) arr.push(obj(rdn(r[1] + k * refSize, refSize))); return arr; }
+      if (hi === 0xd) {
+        r = cnt(p, info); var d = newDict();
+        for (var q = 0; q < r[0]; q++) {
+          var key = obj(rdn(r[1] + q * refSize, refSize));
+          d[String(key)] = obj(rdn(r[1] + (r[0] + q) * refSize, refSize));
+        }
+        return d;
+      }
+      throw new Error("unknown bplist token 0x" + tok.toString(16));
+    } finally { depth--; }
+  }
+  return obj(top);
+}
+
+// ---------- 代码签名（批量并发 WebCrypto 页哈希提速） ----------
+var HASH_FUNCS = { 1: ["sha1", 20], 2: ["sha256", 32], 3: ["sha256", 20] };
+function decodeUtf16BE(raw) {
+  if (raw.length % 2 !== 0) throw new Error("odd utf16be");
+  var out = "";
+  for (var i = 0; i < raw.length; i += 2) out += String.fromCharCode((raw[i] << 8) | raw[i + 1]);
+  return out;
+}
+function derCommonNames(blob) {
+  var out = [], i = 0, pat = [6, 3, 0x55, 4, 3], dec = new TextDecoder("utf-8", { fatal: true });
+  for (;;) {
+    i = findBytes(blob, pat, i); if (i < 0) break;
+    var j = i + 5;
+    if (j + 2 <= blob.length && [0x0c, 0x13, 0x14, 0x16, 0x1e].indexOf(blob[j]) >= 0) {
+      var tag = blob[j], ln = blob[j + 1];
+      if (ln < 0x80 && j + 2 + ln <= blob.length) {
+        try {
+          var raw = blob.subarray(j + 2, j + 2 + ln);
+          var s = tag === 0x1e ? decodeUtf16BE(raw) : dec.decode(raw);
+          if (s && out.indexOf(s) < 0) out.push(s);
+        } catch (e) {}
+      }
+    }
+    i = j;
+  }
+  return out;
+}
+async function parseCodesig(data, sl, infoPlistBytes, coderesBytes) {
+  var res = { present: false }, lcs = sl._lcs || {};
+  if (!lcs.codesig) return res;
+  var base = sl.offset, off = lcs.codesig[0], size = lcs.codesig[1];
+  var blob = data.subarray(base + off, Math.min(base + off + size, data.length));
+  if (blob.length < 12 || u32be(blob, 0) !== 0xfade0cc0) { res.present = true; res.error = "签名数据损坏"; return res; }
+  res.present = true;
+  var count = u32be(blob, 8);
+  if (12 + count * 8 > blob.length) { res.error = "签名索引越界"; return res; }
+  var cds = [], cmsLen = null, ents = null;
+  for (var i = 0; i < count; i++) {
+    var t = u32be(blob, 12 + i * 8), o = u32be(blob, 16 + i * 8);
+    if (o + 8 > blob.length) continue;
+    var bm = u32be(blob, o), bl = u32be(blob, o + 4), b = blob.subarray(o, Math.min(o + bl, blob.length));
+    if (bm === 0xfade0c02) cds.push([t, b]);
+    else if (bm === 0xfade0b01) { cmsLen = bl; res.signer_names = derCommonNames(b).filter(function (n) { return !/Certification Authority|Apple Root CA|^Apple Worldwide/.test(n); }); }
+    else if (bm === 0xfade7171) ents = b.subarray(8);
+  }
+  res.cms = !!(cmsLen && cmsLen > 8);
+  res.code_directories = []; res.page_mismatch = 0; res.pages_checked = 0; res.first_bad_page = null;
+  res.load_command_page_bad = false; res.info_plist_ok = null; res.resources_ok = null; res.cdhashes = [];
+  var crypt = lcs.crypt;
+  var useNativeBatch = !!_subtle();
+  var BATCH = useNativeBatch ? 64 : 1;
+  for (var ci = 0; ci < cds.length; ci++) {
+    var slot = cds[ci][0], cd = cds[ci][1];
+    if (cd.length < 40) continue;
+    var version = u32be(cd, 8), cflags = u32be(cd, 12), hashOff = u32be(cd, 16), identOff = u32be(cd, 20),
+        nspecial = u32be(cd, 24), ncode = u32be(cd, 28), codeLimit = u32be(cd, 32), hashSize = cd[36], hashType = cd[37], pageLog = cd[39];
+    var team = null;
+    if (version >= 0x20200 && cd.length >= 52) { var to = u32be(cd, 48); if (to) team = cstr(cd, to); }
+    if (version >= 0x20300 && cd.length >= 64) { var cl64 = u64be(cd, 56); if (cl64) codeLimit = cl64; }
+    var hf = HASH_FUNCS[hashType];
+    var info = { slot: slot, version: "0x" + version.toString(16), hash: hf ? hf[0] : "未知(" + hashType + ")",
+      flags: "0x" + cflags.toString(16), adhoc: !!(cflags & 2), identifier: cstr(cd, identOff),
+      team_id: team, code_slots: ncode, page_size: pageLog ? Math.pow(2, pageLog) : 0 };
+    if (hf) {
+      info.cdhash = hex((await hdig(hf[0], cd)).subarray(0, 20));
+      res.cdhashes.push(info.cdhash);
+      var ps = pageLog ? Math.pow(2, pageLog) : codeLimit, bad = 0, firstBad = null, checked = 0;
+      var jobs = [];
+      for (var pi = 0; pi < ncode; pi++) {
+        var s = pi * ps, e = Math.min(s + ps, codeLimit);
+        if (crypt && crypt[2] && !(e <= crypt[0] || s >= crypt[0] + crypt[1])) continue;
+        jobs.push([pi, s, e]);
+      }
+      for (var ji = 0; ji < jobs.length; ji += BATCH) {
+        var endJ = Math.min(ji + BATCH, jobs.length);
+        if (BATCH > 1) {
+          var proms = [];
+          for (var j = ji; j < endJ; j++) {
+            var st0 = jobs[j][1], en0 = jobs[j][2];
+            proms.push(hdig(hf[0], data.subarray(base + st0, Math.min(base + en0, data.length))));
+          }
+          var digs = await Promise.all(proms);
+          for (var j2 = ji; j2 < endJ; j2++) {
+            var pIdx = jobs[j2][0], sOff = jobs[j2][1];
+            var want = cd.subarray(hashOff + pIdx * hashSize, hashOff + (pIdx + 1) * hashSize);
+            var got = digs[j2 - ji].subarray(0, hashSize);
+            checked++;
+            if (!bytesEq(got, want)) { bad++; if (firstBad === null) firstBad = pIdx; if (sOff < sl.load_commands_end) res.load_command_page_bad = true; }
+          }
+        } else {
+          var pIdx1 = jobs[ji][0], sOff1 = jobs[ji][1], eOff1 = jobs[ji][2];
+          var want1 = cd.subarray(hashOff + pIdx1 * hashSize, hashOff + (pIdx1 + 1) * hashSize);
+          var got1 = (await hdig(hf[0], data.subarray(base + sOff1, Math.min(base + eOff1, data.length)))).subarray(0, hashSize);
+          checked++;
+          if (!bytesEq(got1, want1)) { bad++; if (firstBad === null) firstBad = pIdx1; if (sOff1 < sl.load_commands_end) res.load_command_page_bad = true; }
+        }
+        if ((ji & 511) === 0 && ji > 0) await yieldUI();
+      }
+      info.pages_bad = bad; info.pages_checked = checked;
+      res.page_mismatch += bad; res.pages_checked += checked;
+      if (firstBad !== null && (res.first_bad_page === null || firstBad < res.first_bad_page)) res.first_bad_page = firstBad;
+      var special = function (n) {
+        if (nspecial < n) return null;
+        var pos = hashOff - n * hashSize;
+        if (pos < 0) return null;
+        var h = cd.subarray(pos, pos + hashSize);
+        return (h.length === hashSize && isZero(h)) ? null : h;
+      };
+      var sp1 = special(1);
+      if (sp1 !== null && infoPlistBytes) {
+        var ok = bytesEq((await hdig(hf[0], infoPlistBytes)).subarray(0, hashSize), sp1);
+        res.info_plist_ok = (res.info_plist_ok === null || res.info_plist_ok === true) ? ok : false;
+      }
+      var sp3 = special(3);
+      if (sp3 !== null) {
+        if (!coderesBytes) res.resources_ok = false;
+        else {
+          var ok3 = bytesEq((await hdig(hf[0], coderesBytes)).subarray(0, hashSize), sp3);
+          res.resources_ok = (res.resources_ok === null || res.resources_ok === true) ? ok3 : false;
+        }
+      }
+    }
+    res.code_directories.push(info);
+  }
+  if (res.code_directories.length) {
+    var main = res.code_directories[res.code_directories.length - 1];
+    res.identifier = main.identifier; res.team_id = main.team_id;
+    res.adhoc = res.code_directories.some(function (c) { return c.adhoc; }) || !res.cms;
+  }
+  if (ents) {
+    try {
+      var ep = parsePlist(ents);
+      if (isDict(ep)) {
+        res.entitlements_keys = Object.keys(ep).sort(pyCmp);
+        if (dget(ep, "application-identifier") !== undefined) res.application_identifier = ep["application-identifier"];
+      }
+    } catch (e) {}
+  }
+  return res;
+}
+
+// ---------- 依赖推算 ----------
+function libFloor(path) {
+  var P = "/System/Library/Frameworks/";
+  if (path.indexOf(P) === 0) {
+    var n = path.slice(P.length).split("/")[0];
+    if (/\.framework$/.test(n)) {
+      n = n.slice(0, -10);
+      var v = Object.prototype.hasOwnProperty.call(FRAMEWORK_INTRO, n) ? FRAMEWORK_INTRO[n] : null;
+      if (v) return [v, "系统框架 " + n];
+    }
+  }
+  if (path.indexOf("/usr/lib/swift/") === 0) {
+    var m = path.slice("/usr/lib/swift/".length);
+    return [Object.prototype.hasOwnProperty.call(SWIFT_LIB_INTRO, m) ? SWIFT_LIB_INTRO[m] : SWIFT_LIB_DEFAULT, "Swift 系统库 " + m];
+  }
+  return [null, null];
+}
+function isDigitChar(c) { return /^\p{Nd}$/u.test(c); }
+function swiftMatch(sym, pat) {
+  var i = sym.indexOf(pat);
+  while (i >= 0) { if (i === 0 || !isDigitChar(sym[i - 1])) return true; i = sym.indexOf(pat, i + 1); }
+  return false;
+}
+function hitSort(a, b) { var c = vcmp(vparse(b.version), vparse(a.version)); return c || pyCmp(a.name, b.name); }
+function dependencyFloor(sl) {
+  var dylibs = sl.dylibs, hits = new Map();
+  function hit(ver, kind, name, detail) {
+    var cur = hits.get(name);
+    if (!cur || vcmp(vparse(ver), vparse(cur.version)) > 0 || (ver === cur.version && detail < cur.detail))
+      hits.set(name, { version: vnorm(ver), kind: kind, name: name, detail: detail });
+  }
+  dylibs.forEach(function (d) { if (d.weak) return; var r = libFloor(d.path); if (r[0]) hit(r[0], "framework", r[1], d.path); });
+  var strong = 0, weak = 0;
+  (sl._imports || new Map()).forEach(function (val, sym) {
+    var ordv = val[0], w = val[1], libweak = (ordv === -3);
+    if (ordv >= 1 && ordv <= dylibs.length) libweak = dylibs[ordv - 1].weak;
+    if (w || libweak) { weak++; return; }
+    strong++;
+    var s = sym[0] === "_" ? sym.slice(1) : sym;
+    if (s.indexOf("OBJC_CLASS_$_") === 0 || s.indexOf("OBJC_METACLASS_$_") === 0) {
+      var cn = s.slice(s.indexOf("$_") + 2), r = Object.prototype.hasOwnProperty.call(OBJC_RULES, cn) ? OBJC_RULES[cn] : null;
+      if (r) hit(r[2], "symbol", r[3], sym);
+      return;
+    }
+    if (s.indexOf("$s") === 0 || s.indexOf("$S") === 0) {
+      for (var i = 0; i < SWIFT_RULES.length; i++) { var rr = SWIFT_RULES[i]; if (swiftMatch(s, rr[1])) hit(rr[2], "symbol", rr[3], sym); }
+    }
+  });
+  var lst = Array.from(hits.values()).sort(hitSort);
+  var floor = lst.length ? vfmt(vmaxArr(lst.map(function (h) { return vparse(h.version); }))) : null;
+  return [floor, lst, strong, weak];
+}
+
+// ---------- 描述文件 ----------
+function parseMobileprovision(b) {
+  var s = findBytes(b, [0x3c, 0x3f, 0x78, 0x6d, 0x6c], 0), e = findBytes(b, Array.from("</plist>", function (c) { return c.charCodeAt(0); }), 0);
+  if (s < 0 || e < 0) return null;
+  var p;
+  try { p = parsePlist(b.subarray(s, e + 8)); } catch (x) { return null; }
+  if (!isDict(p)) return null;
+  function g(k) { var v = dget(p, k); return v === undefined ? null : v; }
+  function dt(x) { if (x instanceof PlistDate) return x.iso.slice(0, 10); return (x !== null && x !== undefined) ? pyStr(x).slice(0, 10) : null; }
+  var ent = g("Entitlements"); if (!ent) ent = newDict();
+  var tid = g("TeamIdentifier"); tid = (tid && tid.length) ? tid : [null];
+  var devs = g("ProvisionedDevices") || [];
+  var gta = dget(ent, "get-task-allow"), aid = dget(ent, "application-identifier");
+  var out = { name: g("Name"), team_name: g("TeamName"), team_id: tid[0], app_id_name: g("AppIDName"),
+    creation_date: dt(g("CreationDate")), expiration_date: dt(g("ExpirationDate")),
+    provisions_all_devices: !!g("ProvisionsAllDevices"), device_count: devs.length,
+    application_identifier: aid === undefined ? null : aid, get_task_allow: gta === undefined ? null : gta };
+  if (out.provisions_all_devices) out.type = "企业证书 (In-House)";
+  else if (out.device_count && out.get_task_allow) out.type = "开发证书 (Development)";
+  else if (out.device_count) out.type = "Ad Hoc";
+  else out.type = "App Store / 其他";
+  return out;
+}
+
+// ---------- 解压（优先 DecompressionStream，低版本系统不支持时用纯 JS inflate） ----------
+var INFLATE_MODE = { native: true };
+function inflateRawJS(src, outSize) {
+  var out = new Uint8Array(outSize > 0 ? outSize : Math.max(1024, src.length * 4)), op = 0;
+  var ip = 0, bitbuf = 0, bitcnt = 0;
+  function ensure(n) { if (op + n <= out.length) return; var nb = new Uint8Array(Math.max(out.length * 2, op + n)); nb.set(out); out = nb; }
+  function bits(n) {
+    while (bitcnt < n) { if (ip >= src.length) throw new Error("压缩数据不完整"); bitbuf |= src[ip++] << bitcnt; bitcnt += 8; }
+    var v = bitbuf & ((1 << n) - 1); bitbuf >>>= n; bitcnt -= n; return v;
+  }
+  function build(lengths, n) {
+    var count = new Uint16Array(16), symbol = new Uint16Array(n), offs = new Uint16Array(16);
+    for (var i = 0; i < n; i++) count[lengths[i]]++;
+    count[0] = 0;
+    for (i = 1; i < 16; i++) offs[i] = offs[i - 1] + count[i - 1];
+    for (i = 0; i < n; i++) if (lengths[i]) symbol[offs[lengths[i]]++] = i;
+    return { count: count, symbol: symbol };
+  }
+  function decode(h) {
+    var code = 0, first = 0, index = 0;
+    for (var len = 1; len < 16; len++) {
+      code |= bits(1);
+      var c = h.count[len];
+      if (code - c < first) return h.symbol[index + (code - first)];
+      index += c; first += c; first <<= 1; code <<= 1;
+    }
+    throw new Error("压缩数据损坏");
+  }
+  var LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],
+      LEXT = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],
+      DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],
+      DEXT = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  var fixedL = null, fixedD = null;
+  function codes(lc, dc) {
+    for (;;) {
+      var sym = decode(lc);
+      if (sym < 256) { ensure(1); out[op++] = sym; }
+      else if (sym === 256) return;
+      else {
+        sym -= 257; if (sym >= 29) throw new Error("压缩数据损坏");
+        var len = LBASE[sym] + bits(LEXT[sym]);
+        var ds = decode(dc); if (ds >= 30) throw new Error("压缩数据损坏");
+        var dist = DBASE[ds] + bits(DEXT[ds]);
+        if (dist > op) throw new Error("压缩数据损坏");
+        ensure(len);
+        for (var k = 0; k < len; k++) { out[op] = out[op - dist]; op++; }
+      }
+    }
+  }
+  var ORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  var last;
+  do {
+    last = bits(1);
+    var type = bits(2);
+    if (type === 0) {
+      bitbuf = 0; bitcnt = 0;
+      if (ip + 4 > src.length) throw new Error("压缩数据不完整");
+      var len = src[ip] | (src[ip + 1] << 8), nlen = src[ip + 2] | (src[ip + 3] << 8); ip += 4;
+      if (len !== (~nlen & 0xffff)) throw new Error("压缩数据损坏");
+      if (ip + len > src.length) throw new Error("压缩数据不完整");
+      ensure(len); out.set(src.subarray(ip, ip + len), op); op += len; ip += len;
+    } else if (type === 1) {
+      if (!fixedL) {
+        var l = new Uint8Array(288), i;
+        for (i = 0; i < 144; i++) l[i] = 8; for (; i < 256; i++) l[i] = 9; for (; i < 280; i++) l[i] = 7; for (; i < 288; i++) l[i] = 8;
+        fixedL = build(l, 288); var d = new Uint8Array(30).fill(5); fixedD = build(d, 30);
+      }
+      codes(fixedL, fixedD);
+    } else if (type === 2) {
+      var nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, lens = new Uint8Array(320);
+      for (var q = 0; q < nc; q++) lens[ORD[q]] = bits(3);
+      for (q = nc; q < 19; q++) lens[ORD[q]] = 0;
+      var lc = build(lens, 19), idx = 0, all = new Uint8Array(nl + nd);
+      while (idx < nl + nd) {
+        var sy = decode(lc);
+        if (sy < 16) all[idx++] = sy;
+        else {
+          var rep, val = 0;
+          if (sy === 16) { if (idx === 0) throw new Error("压缩数据损坏"); val = all[idx - 1]; rep = 3 + bits(2); }
+          else if (sy === 17) rep = 3 + bits(3); else rep = 11 + bits(7);
+          if (idx + rep > nl + nd) throw new Error("压缩数据损坏");
+          while (rep--) all[idx++] = val;
+        }
+      }
+      codes(build(all.subarray(0, nl), nl), build(all.subarray(nl), nd));
+    } else throw new Error("压缩数据损坏");
+  } while (!last);
+  return op === out.length ? out : out.slice(0, op);
+}
+async function inflateRaw(comp, usize) {
+  if (INFLATE_MODE.native && typeof DecompressionStream !== "undefined" && typeof Response !== "undefined" && typeof Blob !== "undefined") {
+    try {
+      var ds = new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(ds).arrayBuffer());
+    } catch (e) { /* 回退到纯 JS */ }
+  }
+  return inflateRawJS(comp, usize);
+}
+
+// ---------- ZIP ----------
+var CP437_HI = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00a0";
+function decodeName(raw, flags) {
+  if (flags & 0x800) return utf8(raw);
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(raw); } catch (e) {}
+  var s = "";
+  for (var i = 0; i < raw.length; i++) { var c = raw[i]; s += c < 0x80 ? String.fromCharCode(c) : CP437_HI[c - 0x80]; }
+  return s;
+}
+async function readZipDir(src) {
+  var size = src.size, tailLen = Math.min(size, 65557), tail = await src.read(size - tailLen, tailLen);
+  var e = -1;
+  for (var i = tail.length - 22; i >= 0; i--) if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 5 && tail[i + 3] === 6) { e = i; break; }
+  if (e < 0) throw new Error("File is not a zip file");
+  var eocdPos = size - tailLen + e;
+  var cnt = u16le(tail, e + 10), cdSize = u32le(tail, e + 12), cdOff = u32le(tail, e + 16);
+  if (e >= 20 && u32le(tail, e - 20) === 0x07064b50) {
+    var z64 = u64le(tail, e - 12), rec = await src.read(z64, 56);
+    if (rec.length >= 56 && u32le(rec, 0) === 0x06064b50) { cnt = u64le(rec, 32); cdSize = u64le(rec, 40); cdOff = u64le(rec, 48); eocdPos = z64; }
+  }
+  var concat = eocdPos - cdSize - cdOff; if (concat < 0) concat = 0;
+  var cd = await src.read(cdOff + concat, cdSize), p = 0, list = [];
+  for (var n = 0; n < cnt && p + 46 <= cd.length; n++) {
+    if (u32le(cd, p) !== 0x02014b50) throw new Error("Bad magic number for central directory");
+    var flags = u16le(cd, p + 8), method = u16le(cd, p + 10), csize = u32le(cd, p + 20), usize = u32le(cd, p + 24),
+        nlen = u16le(cd, p + 28), xlen = u16le(cd, p + 30), clen = u16le(cd, p + 32), ext = u32le(cd, p + 38), lho = u32le(cd, p + 42);
+    var raw = cd.subarray(p + 46, p + 46 + nlen), x = cd.subarray(p + 46 + nlen, p + 46 + nlen + xlen);
+    for (var xp = 0; xp + 4 <= x.length;) {
+      var id = u16le(x, xp), sz = u16le(x, xp + 2), q = xp + 4;
+      if (id === 1) {
+        if (usize === 0xffffffff) { usize = u64le(x, q); q += 8; }
+        if (csize === 0xffffffff) { csize = u64le(x, q); q += 8; }
+        if (lho === 0xffffffff) { lho = u64le(x, q); q += 8; }
+      }
+      xp += 4 + sz;
+    }
+    var name = decodeName(raw, flags), z = name.indexOf("\u0000"); if (z >= 0) name = name.slice(0, z);
+    list.push({ name: name, flags: flags, method: method, csize: csize, usize: usize, external_attr: ext, lho: lho + concat });
+    p += 46 + nlen + xlen + clen;
+  }
+  return list;
+}
+async function readZipEntry(src, ent) {
+  if (ent.flags & 1) throw new Error("File " + ent.name + " is encrypted, password required for extraction");
+  var h = await src.read(ent.lho, 30);
+  if (u32le(h, 0) !== 0x04034b50) throw new Error("Bad magic number for file header");
+  var start = ent.lho + 30 + u16le(h, 26) + u16le(h, 28);
+  var comp = await src.read(start, ent.csize);
+  if (ent.method === 0) return comp;
+  if (ent.method === 8) return await inflateRaw(comp, ent.usize);
+  throw new Error("That compression method is not supported");
+}
+
+// ---------- iPA 分析 ----------
+var BUNDLE_EXTS = [".app", ".appex", ".framework", ".xpc", ".bundle"];
+var SKIP_NO_HASH_RE = /\.(png|jpe?g|webp|gif|bmp|ico|heic|svg|pdf|mp3|mp4|m4a|wav|caf|aac|ogg|mov|avi|mkv|ttf|otf|woff2?|strings|stringsdict|nib|storyboardc|car|json|xml|html?|css|js|txt|md|csv|ya?ml|plist|glsl|metal|metallib|sqlite|db|mom|momd|bin|dat|pak|atlas|pvr|ktx|pem|cer|der|crt)$/i;
+function endsWithAny(s, arr) { for (var i = 0; i < arr.length; i++) if (s.slice(-arr[i].length) === arr[i] && s.length >= arr[i].length) return true; return false; }
+function ends(s, x) { return s.length >= x.length && s.slice(s.length - x.length) === x; }
+function countSub(s, sub) { var c = 0, i = 0; while ((i = s.indexOf(sub, i)) >= 0) { c++; i += sub.length; } return c; }
+function bundleKind(rel) {
+  var parts = rel.replace(/\/+$/, "").split("/"), last = parts[parts.length - 1];
+  if (ends(last, ".appex")) return "扩展 (appex)";
+  if (ends(last, ".framework")) return "框架";
+  if (ends(last, ".app")) return countSub(rel, ".app/") === 0 ? "主程序" : "嵌套 App";
+  if (ends(last, ".xpc")) return "XPC";
+  return "资源包";
+}
+function scopeOf(appRoot, path) {
+  var rel = path.slice(appRoot.length), parts = rel.split("/");
+  for (var i = 0; i < parts.length - 1; i++) {
+    var p = parts[i];
+    if (ends(p, ".appex") || (ends(p, ".app") && i > 0) || ((p === "Watch" || p === "AppClips") && i === 0)) {
+      if (p === "Watch" || p === "AppClips") {
+        if (i + 1 < parts.length - 1) return appRoot + parts.slice(0, i + 2).join("/");
+        continue;
+      }
+      return appRoot + parts.slice(0, i + 1).join("/");
+    }
+  }
+  return "app";
+}
+function sortStr(a) { return a.sort(pyCmp); }
+function needMetaBytes(rel, base) {
+  if (base === "Info.plist" || base === "embedded.mobileprovision") return true;
+  if (base === "CodeResources" && (rel === "_CodeSignature/CodeResources" || ends(rel, "/_CodeSignature/CodeResources"))) return true;
+  return false;
+}
+
+async function analyzeIpa(src, opts) {
+  opts = opts || {};
+  var verifyHashes = opts.verifyHashes !== false, progress = opts.progress || function () {};
+  var targetVersion = opts.targetVersion || null;
+  var R = { file: src.name, size: src.size, tool_version: TOOL_VERSION, errors: [], warnings: [] };
+  var list = await readZipDir(src), entries = new Map();
+  list.forEach(function (info) { var n = nfc(info.name); if (ends(n, "/")) return; entries.set(n, info); });
+  var names = sortStr(Array.from(entries.keys()));
+  var appSet = new Set();
+  names.forEach(function (n) { var m = /^(Payload\/[^/]+\.app\/)/.exec(n); if (m) appSet.add(m[1]); });
+  var apps = sortStr(Array.from(appSet));
+  if (!apps.length) throw new Error("压缩包里没有 Payload/*.app，不是有效的 iPA");
+  var appRoot = apps[0];
+  if (apps.length > 1) R.warnings.push("Payload 下有多个 .app，只分析 " + appRoot);
+  R.ipa_extras = names.filter(function (n) { return n.indexOf("Payload/") !== 0; });
+
+  var files = new Map(), keep = new Map(), todo = names.filter(function (n) { return n.indexOf(appRoot) === 0; });
+  for (var ti = 0; ti < todo.length; ti++) {
+    var n = todo[ti], rel = n.slice(appRoot.length), info = entries.get(n);
+    if (ti === 0 || ti === todo.length - 1 || (ti & 15) === 0) progress("读取文件", ti + 1, todo.length);
+    var isLink = ((info.external_attr >>> 16) & 0o170000) === 0o120000;
+    var segs = rel.split("/"), base = segs[segs.length - 1];
+    var metaWant = needMetaBytes(rel, base);
+    var needHash = verifyHashes || ((base === "Info.plist" || base === "CodeResources") && metaWant);
+    // 快速模式下跳过明显的非 Mach-O 静态资源文件，避免无谓解压
+    if (!verifyHashes && !metaWant && (isLink || SKIP_NO_HASH_RE.test(base))) {
+      files.set(rel, { size: info.usize, link: isLink });
+      continue;
+    }
+    var b = await readZipEntry(src, info);
+    var f = { size: b.length, link: isLink };
+    var want = metaWant;
+    if (!isLink && isMacho(b.subarray(0, 8))) { f.macho = true; want = true; }
+    if (needHash) { f.sha1 = await hdig("sha1", b); f.sha256 = await hdig("sha256", b); }
+    if (want) keep.set(rel, b);
+    files.set(rel, f);
+    if ((ti & 31) === 31) await yieldUI();
+  }
+  function loadPlist(rel) {
+    var b = keep.get(rel); if (b === undefined) return null;
+    try { return parsePlist(b); } catch (e) { R.warnings.push(rel + " 解析失败: " + (e && e.message || e)); return null; }
+  }
+  var bundleDirs = new Set([""]);
+  files.forEach(function (_f, rel) {
+    var parts = rel.split("/");
+    for (var i = 0; i < parts.length - 1; i++) if (endsWithAny(parts[i], BUNDLE_EXTS)) bundleDirs.add(parts.slice(0, i + 1).join("/") + "/");
+  });
+  var bundles = [];
+  sortStr(Array.from(bundleDirs)).forEach(function (bd) {
+    var pl = loadPlist(bd + "Info.plist"), hasSig = files.has(bd + "_CodeSignature/CodeResources");
+    if (pl === null && !hasSig) return;
+    pl = isDict(pl) ? pl : newDict();
+    function g(k) { var v = dget(pl, k); return v === undefined ? null : v; }
+    bundles.push({ path: bd || "(主程序根目录)", dir: bd, kind: bd ? bundleKind(appRoot + bd) : "主程序",
+      bundle_id: g("CFBundleIdentifier"), executable: g("CFBundleExecutable"), minimum_os: g("MinimumOSVersion"), has_signature: hasSig });
+  });
+  var mainPl = loadPlist("Info.plist"); if (!isDict(mainPl)) mainPl = newDict();
+  function mg(k) { var v = dget(mainPl, k); return v === undefined ? null : v; }
+  function truthy(v) { return !(v === null || v === undefined || v === "" || v === 0 || v === false || (Array.isArray(v) && !v.length)); }
+  var fam = mg("UIDeviceFamily"), famOut = [];
+  if (truthy(fam) && (Array.isArray(fam) || typeof fam === "string" || isDict(fam))) {
+    var famList = Array.isArray(fam) ? fam : (typeof fam === "string" ? fam.split("") : Object.keys(fam));
+    famList.forEach(function (x) { if ((typeof x === "number" && Math.floor(x) === x) || typeof x === "string") { var sx = String(x); if (/^\p{Nd}+$/u.test(sx)) famOut.push(parseInt(sx, 10)); } });
+  }
+  var udc = mg("UIRequiredDeviceCapabilities"), udcNorm = null;
+  if (isDict(udc)) {
+    udcNorm = sortStr(Object.keys(udc).filter(function (k) { return udc[k] !== false; }));
+  } else if (Array.isArray(udc)) {
+    udcNorm = udc.map(function (x) { return String(x); });
+  }
+  R.app = { bundle_path: appRoot, name: pyStr(truthy(mg("CFBundleDisplayName")) ? mg("CFBundleDisplayName") : mg("CFBundleName")),
+    bundle_id: pyStr(mg("CFBundleIdentifier")), version: pyStr(mg("CFBundleShortVersionString")), build: pyStr(mg("CFBundleVersion")),
+    executable: pyStr(mg("CFBundleExecutable")), MinimumOSVersion: pyStr(mg("MinimumOSVersion")),
+    LSMinimumSystemVersion: pyStr(mg("LSMinimumSystemVersion")), UIDeviceFamily: famOut,
+    DTSDKName: pyStr(mg("DTSDKName")), DTPlatformVersion: pyStr(mg("DTPlatformVersion")), DTXcode: pyStr(mg("DTXcode")),
+    DTXcodeBuild: pyStr(mg("DTXcodeBuild")), BuildMachineOSBuild: pyStr(mg("BuildMachineOSBuild")),
+    UIRequiredDeviceCapabilities: udcNorm };
+  R.bundles = bundles.map(function (b) { var o = {}; for (var k in b) if (k !== "dir") o[k] = b[k]; return o; });
+
+  var exeOfBundle = new Map();
+  bundles.forEach(function (b) { if (truthy(b.executable)) exeOfBundle.set(b.dir + pyStr(b.executable), b); });
+  var binaries = [], machoRels = sortStr(Array.from(files.keys()).filter(function (r) { return files.get(r).macho; }));
+  var mainExeName = R.app.executable;
+  for (var mi = 0; mi < machoRels.length; mi++) {
+    var rel2 = machoRels[mi], data = keep.get(rel2), bnd = exeOfBundle.get(rel2);
+    progress("分析二进制与签名", mi + 1, machoRels.length);
+    var slices = parseMacho(data);
+    var bin = { path: rel2, scope: scopeOf("", rel2), bundle: bnd ? bnd.dir : null,
+      is_main: !!(mainExeName && rel2 === mainExeName), slices: [] };
+    var ip = null, cr = null;
+    if (bnd) { ip = keep.get(bnd.dir + "Info.plist") || null; cr = keep.get(bnd.dir + "_CodeSignature/CodeResources") || null; }
+    for (var si = 0; si < slices.length; si++) {
+      var sl = slices[si];
+      var df = sl._imports ? dependencyFloor(sl) : [null, [], 0, 0];
+      var sig = sl._lcs ? await parseCodesig(data, sl, ip, cr) : { present: false };
+      bin.slices.push({ arch: sl.arch, filetype: sl.filetype, platform: sl.platform, minos: sl.minos, sdk: sl.sdk,
+        version_source: sl.version_source, encrypted: sl.encrypted, dylibs: sl.dylibs, rpaths: sl.rpaths,
+        strong_imports: df[2], weak_imports: df[3], dep_floor: df[0], dep_hits: df[1], signature: sig, errors: sl.errors });
+    }
+    binaries.push(bin);
+    await yieldUI();
+  }
+  R.binaries = binaries;
+
+  var crResults = [];
+  bundles.forEach(function (b) {
+    var crb = keep.get(b.dir + "_CodeSignature/CodeResources");
+    if (crb === undefined) return;
+    var r = { bundle: b.dir || "(主程序)", checked: 0, mismatched: [], missing: [], extra: [], verified: verifyHashes }, cr;
+    try { cr = parsePlist(crb); if (!isDict(cr)) throw new Error("CodeResources 根对象不是字典"); }
+    catch (e) { r.error = "CodeResources 解析失败: " + (e && e.message || e); crResults.push(r); return; }
+    var f1 = dget(cr, "files") || newDict(), f2 = dget(cr, "files2") || newDict(), listed = new Set(), nestedDirs = [];
+    function cdhashIn(bb, want) { return bb && bb.slices.some(function (s) { return (s.signature.cdhashes || []).indexOf(want) >= 0; }); }
+    function check(key, val, prefer256) {
+      var keyN = nfc(key), full = b.dir + keyN; listed.add(full);
+      var optional = false, h1 = null, h2 = null;
+      if (val instanceof Uint8Array) h1 = val;
+      else if (isDict(val)) {
+        optional = truthy(dget(val, "optional"));
+        if (dget(val, "symlink") !== undefined) return;
+        if (dget(val, "cdhash") !== undefined) {
+          nestedDirs.push(full + "/");
+          var nb = bundles.find(function (x) { return x.dir === full + "/"; }), want = hex(val.cdhash);
+          if (nb && truthy(nb.executable)) {
+            var exe = nb.dir + pyStr(nb.executable), bb = binaries.find(function (x) { return x.path === exe; });
+            r.checked++;
+            if (!cdhashIn(bb, want)) r.mismatched.push(keyN + "（嵌套代码 cdhash 不符）");
+          } else if (files.has(full)) {
+            var bb2 = binaries.find(function (x) { return x.path === full; });
+            r.checked++;
+            if (!cdhashIn(bb2, want)) r.mismatched.push(keyN + "（嵌套代码 cdhash 不符）");
+          }
+          return;
+        }
+        h1 = dget(val, "hash"); if (h1 === undefined) h1 = null;
+        h2 = dget(val, "hash2"); if (h2 === undefined) h2 = null;
+      }
+      var fi = files.get(full);
+      if (fi === undefined) { if (!optional) r.missing.push(keyN); return; }
+      if (fi.link || (!verifyHashes && !fi.sha1)) return;
+      r.checked++;
+      if (h2 !== null && prefer256) { if (!bytesEq(fi.sha256, h2)) r.mismatched.push(keyN); }
+      else if (h1 !== null) { if (!bytesEq(fi.sha1, h1)) r.mismatched.push(keyN); }
+    }
+    sortStr(Object.keys(f2)).forEach(function (k) { check(k, f2[k], true); });
+    sortStr(Object.keys(f1)).forEach(function (k) { if (listed.has(b.dir + nfc(k))) return; check(k, f1[k], false); });
+    var omit = [], rules2 = dget(cr, "rules2") || newDict();
+    Object.keys(rules2).forEach(function (pat) {
+      var rule = rules2[pat];
+      if (isDict(rule) && truthy(dget(rule, "omit"))) {
+        var fl = "", pp = pat; if (pp.indexOf("(?i)") === 0) { fl = "i"; pp = pp.slice(4); }
+        try { omit.push(new RegExp(pp, fl)); } catch (e) {}
+      }
+    });
+    var exe2 = truthy(b.executable) ? b.dir + pyStr(b.executable) : null;
+    var otherSigDirs = bundles.filter(function (x) { return x.has_signature && x.dir !== b.dir && x.dir.indexOf(b.dir) === 0; }).map(function (x) { return x.dir; });
+    sortStr(Array.from(files.keys())).forEach(function (full) {
+      if (full.indexOf(b.dir) !== 0) return;
+      if (listed.has(full) || full === exe2) return;
+      var sub = full.slice(b.dir.length);
+      if (sub.indexOf("_CodeSignature/") === 0) return;
+      if (nestedDirs.some(function (nd) { return full.indexOf(nd) === 0; })) return;
+      if (otherSigDirs.some(function (od) { return full.indexOf(od) === 0; })) return;
+      if (omit.some(function (p) { return p.test(sub); })) return;
+      r.extra.push(sub + (files.get(full).macho ? "（Mach-O）" : ""));
+    });
+    crResults.push(r);
+  });
+  R.code_resources = crResults;
+
+  var mp = keep.get("embedded.mobileprovision");
+  R.provisioning = (mp && mp.length) ? parseMobileprovision(mp) : null;
+
+  var markers = [];
+  binaries.forEach(function (bb) {
+    bb.slices.slice(0, 1).forEach(function (sl) {
+      sl.dylibs.forEach(function (d) {
+        var segs = d.path.toLowerCase().split("/"), low = segs[segs.length - 1];
+        var sysPath = d.path.indexOf("/System/") === 0 || d.path.indexOf("/usr/lib/") === 0;
+        if (INJECT_NAMES.some(function (k) { return low.indexOf(k) >= 0; }) && !sysPath)
+          markers.push(bb.path + " 加载了注入/Hook 库: " + d.path);
+        else if (["/Library/", "/var/jb/", "/usr/lib/TweakInject", "/Library/MobileSubstrate"].some(function (pf) { return d.path.indexOf(pf) === 0; }))
+          markers.push(bb.path + " 加载了越狱环境路径的库: " + d.path);
+      });
+    });
+  });
+  var alt = sortStr(Object.keys(mainPl).filter(function (k) { return k.indexOf("ALT") === 0 && k.length > 3 && /\p{Lu}/u.test(k[3]); }));
+  if (alt.length) markers.push("Info.plist 含 AltStore/SideStore 写入的键: " + alt.join(", "));
+  if (dget(mainPl, "LCAppGroupID") !== undefined) markers.push("Info.plist 含 LiveContainer 写入的键: LCAppGroupID");
+  if (dget(mainPl, "SignerIdentity") !== undefined) markers.push("Info.plist 含 SignerIdentity 键（早期破解/重签工具常见）");
+  if (names.some(function (n) { return n.indexOf(appRoot + "SC_Info/") === 0; })) markers.push("含 SC_Info（App Store 原包的 FairPlay 数据）");
+  if (names.indexOf("iTunesMetadata.plist") >= 0) markers.push("iPA 根目录有 iTunesMetadata.plist（从 App Store 导出的包）");
+  R.markers = markers;
+  R.verdict = makeVerdict(R);
+  if (targetVersion) R.verdict.target_compat = checkTargetCompat(R, targetVersion);
+  return R;
+}
+
+// ---------- 判定与目标版本兼容性 ----------
+var BACKUP_EXTS = [".bak", ".orig", ".old", ".disabled"];
+function isBackupPath(p) {
+  var low = String(p || "").toLowerCase();
+  for (var i = 0; i < BACKUP_EXTS.length; i++) if (ends(low, BACKUP_EXTS[i])) return true;
+  return false;
+}
+function fmtPlatform(p) { return p === "iOS" ? "iOS/iPadOS" : (p || "?"); }
+function relevantSlices(bb) {
+  if (!bb || !bb.slices || !bb.slices.length) return [];
+  var iosSl = bb.slices.filter(function (x) { return x.platform === null || x.platform === "iOS"; });
+  var pool = iosSl.length ? iosSl : bb.slices;
+  var arm = pool.filter(function (x) { return x.arch === "arm64"; });
+  return arm.length ? arm : pool;
+}
+function normRelPath(p) {
+  var segs = String(p || "").replace(/\\/g, "/").split("/"), out = [];
+  for (var i = 0; i < segs.length; i++) {
+    var seg = segs[i];
+    if (!seg || seg === ".") continue;
+    if (seg === "..") { if (out.length) out.pop(); }
+    else out.push(seg);
+  }
+  return out.join("/");
+}
+function resolveDylibTarget(dpath, curPath, curRpaths, mainRpaths, byPath) {
+  if (!dpath || dpath.indexOf("/System/") === 0 || dpath.indexOf("/usr/lib/") === 0 ||
+      dpath.indexOf("/Library/") === 0 || dpath.indexOf("/var/") === 0) return null;
+  var slash = curPath.lastIndexOf("/"), curDir = slash >= 0 ? curPath.slice(0, slash) : "";
+  function expandBase(raw) {
+    if (raw.indexOf("@executable_path/") === 0) return normRelPath(raw.slice("@executable_path/".length));
+    if (raw === "@executable_path") return "";
+    if (raw.indexOf("@loader_path/") === 0) {
+      var rest = raw.slice("@loader_path/".length);
+      return normRelPath(curDir ? (curDir + "/" + rest) : rest);
+    }
+    if (raw === "@loader_path") return curDir;
+    return normRelPath(raw);
+  }
+  if (dpath.indexOf("@executable_path/") === 0 || dpath.indexOf("@loader_path/") === 0) {
+    var cand = expandBase(dpath);
+    return byPath.has(cand) ? cand : null;
+  }
+  if (dpath.indexOf("@rpath/") === 0) {
+    var rest2 = dpath.slice("@rpath/".length), rpaths = [];
+    var rawList = (curRpaths || []).concat(mainRpaths || []).concat(["@executable_path/Frameworks", "@loader_path/Frameworks", ""]);
+    for (var i = 0; i < rawList.length; i++) if (rpaths.indexOf(rawList[i]) < 0) rpaths.push(rawList[i]);
+    for (var j = 0; j < rpaths.length; j++) {
+      var base = expandBase(rpaths[j]);
+      var cand2 = normRelPath(base ? (base + "/" + rest2) : rest2);
+      if (byPath.has(cand2)) return cand2;
+    }
+    return null;
+  }
+  var cand3 = normRelPath(dpath);
+  return byPath.has(cand3) ? cand3 : null;
+}
+function classifyAppBinaries(appBins, main) {
+  if (!main) {
+    appBins.forEach(function (b) { b.load_role = isBackupPath(b.path) ? "unreferenced" : "strong"; });
+    return;
+  }
+  var byPath = new Map();
+  appBins.forEach(function (b) { byPath.set(b.path, b); });
+  var mainRpaths = [];
+  relevantSlices(main).forEach(function (s) {
+    (s.rpaths || []).forEach(function (rp) { if (mainRpaths.indexOf(rp) < 0) mainRpaths.push(rp); });
+  });
+  function edges(b) {
+    var out = [], seen = new Set();
+    relevantSlices(b).forEach(function (s) {
+      var curRp = s.rpaths || [];
+      (s.dylibs || []).forEach(function (d) {
+        var tgt = resolveDylibTarget(d.path, b.path, curRp, mainRpaths, byPath);
+        if (tgt) {
+          var key = (d.weak ? "w:" : "s:") + tgt;
+          if (!seen.has(key)) { seen.add(key); out.push([tgt, !!d.weak]); }
+        }
+      });
+    });
+    return out;
+  }
+  var strongSet = new Set([main.path]), q = [main.path];
+  while (q.length) {
+    var cp = q.shift();
+    edges(byPath.get(cp)).forEach(function (e) {
+      if (!e[1] && !strongSet.has(e[0])) { strongSet.add(e[0]); q.push(e[0]); }
+    });
+  }
+  var weakSet = new Set(), wq = [];
+  strongSet.forEach(function (cp2) {
+    edges(byPath.get(cp2)).forEach(function (e) {
+      if (e[1] && !strongSet.has(e[0]) && !weakSet.has(e[0])) { weakSet.add(e[0]); wq.push(e[0]); }
+    });
+  });
+  while (wq.length) {
+    var cp3 = wq.shift();
+    edges(byPath.get(cp3)).forEach(function (e) {
+      if (!strongSet.has(e[0]) && !weakSet.has(e[0])) { weakSet.add(e[0]); wq.push(e[0]); }
+    });
+  }
+  appBins.forEach(function (b) {
+    if (b.path === main.path) b.load_role = "main";
+    else if (strongSet.has(b.path)) b.load_role = "strong";
+    else if (weakSet.has(b.path)) b.load_role = "weak";
+    else b.load_role = "unreferenced";
+  });
+}
+function checkTargetCompat(R, targetVer) {
+  var tv = vparse(targetVer);
+  if (!tv) return { target: String(targetVer), status: "unknown", label: "目标版本格式无效", detail: "", blockers: [] };
+  var V = R.verdict, dec = vparse(V.declared), bmin = vparse(V.binary), dep = vparse(V.dependency), tstr = vfmt(tv);
+  if (!dec && !bmin && !dep) return { target: tstr, status: "unknown", label: "版本信息不足", detail: "未能解析出有效的系统版本要求", blockers: [] };
+  if (dep && vcmp(tv, dep) < 0) {
+    var blockers = (V.top || []).filter(function (h) { var hv = vparse(h.version); return hv && vcmp(hv, tv) > 0; })
+      .map(function (h) { return h.name + " (" + h.version + "+)"; }).slice(0, 6);
+    var detail = "强链接了高于系统 " + tstr + " 的系统接口（" + (blockers.length ? blockers.slice(0, 4).join("、") : ("≥ " + V.dependency)) + "），即使改低 Info.plist 安装也会启动闪退";
+    return { target: tstr, status: "incompatible", label: "不支持系统 " + tstr + "（会闪退）", detail: detail, blockers: blockers };
+  }
+  if (bmin && vcmp(tv, bmin) < 0) {
+    var srcHint = V.binary_source ? ("（来自 " + V.binary_source + "）") : "";
+    return {
+      target: tstr, status: "binary_higher",
+      label: "不建议在系统 " + tstr + " 运行（低于编译最低版本）",
+      detail: "已收录的强链接接口未超过系统 " + tstr + "，但二进制编译最低版本（minos）为 " + V.binary + srcHint + "；若程序调用了未收录的高版本接口或运行时方法，强行安装存在闪退风险",
+      blockers: []
+    };
+  }
+  if (dec && vcmp(tv, dec) < 0) {
+    return {
+      target: tstr, status: "plist_only",
+      label: "需改低 Info.plist 后有望在系统 " + tstr + " 运行",
+      detail: "Info.plist 声明要求系统 " + V.declared + "（直接安装会被系统拦截），但二进制最低版本与已知强链接依赖均不高于系统 " + tstr + "，改低 Info.plist 并重签后有望运行（仍以实测为准）",
+      blockers: []
+    };
+  }
+  return {
+    target: tstr, status: "compatible",
+    label: "支持系统 " + tstr + "（可直接安装）",
+    detail: "声明版本、二进制最低版本与已知强链接依赖均满足系统 " + tstr + "，可直接安装（未收录接口或运行时方法以实测为准）",
+    blockers: []
+  };
+}
+
+function makeVerdict(R) {
+  var V = { reasons_yes: [], reasons_suspect: [], compat_warnings: [], other_changes: [], notes: [] };
+  var app = R.app, declared = vparse(app.MinimumOSVersion);
+  V.declared = vfmt(declared);
+  var appBins = R.binaries.filter(function (b) { return b.scope === "app"; });
+  var main = R.binaries.find(function (b) { return b.is_main; }) || null;
+  classifyAppBinaries(appBins, main);
+  var requiredBins = appBins.filter(function (b) { return b.load_role === "main" || b.load_role === "strong"; });
+  var weakBins = appBins.filter(function (b) { return b.load_role === "weak"; });
+  var unrefBins = appBins.filter(function (b) { return b.load_role === "unreferenced"; });
+
+  var bmin = null, bminSrc = null, dmin = null, dminSrc = null, tops = new Map(), depConflicts = [];
+  requiredBins.forEach(function (b) {
+    b.slices.forEach(function (s) {
+      if (s.platform && s.platform !== "iOS") V.notes.push(b.path + " [" + s.arch + "] 平台为 " + s.platform + "，不是 iPhone/iPad 真机");
+    });
+    relevantSlices(b).forEach(function (s) {
+      if ([2, 6, 8].indexOf(s.filetype) >= 0) {
+        var mv = vparse(s.minos);
+        if (mv && (!bmin || vcmp(mv, bmin) > 0 || (vcmp(mv, bmin) === 0 && b.is_main))) {
+          bmin = mv; bminSrc = b.path;
+        }
+      }
+      var sf = vparse(s.dep_floor);
+      if (sf && (!dmin || vcmp(sf, dmin) > 0 || (vcmp(sf, dmin) === 0 && b.is_main))) {
+        dmin = sf; dminSrc = b.path;
+      }
+      s.dep_hits.forEach(function (h) {
+        var cur = tops.get(h.name);
+        if (!cur || vcmp(vparse(h.version), vparse(cur.version)) > 0) { var o = {}; for (var k in h) o[k] = h[k]; o.binary = b.path; tops.set(h.name, o); }
+      });
+      var sm = vparse(s.minos);
+      if (sm && sf && vcmp(sf, sm) > 0) {
+        var offenders = s.dep_hits.filter(function (h) { return vcmp(vparse(h.version), sm) > 0; }).map(function (h) { return h.name; }).slice(0, 5);
+        depConflicts.push([b, s]);
+        V.compat_warnings.push(b.path + " [" + s.arch + "] 二进制 minos 为 " + vfmt(sm) + "，但强链接了需要系统 " + vfmt(sf) + " 及以上的接口（" + offenders.join("、") +
+          "）。可能是工具把二进制里的 minos 改低了，也可能是开发者链接了按更高部署目标编译的静态库/Pod；无论哪种，在低于 " + vfmt(sf) + " 的系统上启动时都会因找不到符号而闪退");
+      }
+    });
+  });
+  V.binary = vfmt(bmin); V.binary_source = bminSrc; V.dependency = vfmt(dmin); V.dependency_source = dminSrc;
+
+  var wbmin = null, wbminSrc = null, wdmin = null, wdminSrc = null;
+  weakBins.forEach(function (b) {
+    relevantSlices(b).forEach(function (s) {
+      if ([2, 6, 8].indexOf(s.filetype) >= 0) {
+        var mv = vparse(s.minos);
+        if (mv && (!wbmin || vcmp(mv, wbmin) > 0)) { wbmin = mv; wbminSrc = b.path; }
+      }
+      var sf = vparse(s.dep_floor);
+      if (sf && (!wdmin || vcmp(sf, wdmin) > 0)) { wdmin = sf; wdminSrc = b.path; }
+    });
+  });
+  V.weak_binary = vfmt(wbmin); V.weak_binary_source = wbminSrc;
+  V.weak_dependency = vfmt(wdmin); V.weak_dependency_source = wdminSrc;
+  if (weakBins.length && (wbmin || wdmin)) {
+    var wbTxt = wbmin ? (vfmt(wbmin) + " [" + wbminSrc + "]") : "无";
+    var wdTxt = wdmin ? (vfmt(wdmin) + " [" + wdminSrc + "]") : "无";
+    V.notes.push("弱加载/注入库另计（共 " + weakBins.length + " 个，不计入主程序最低版本）：二进制最高 " + wbTxt + " / 已知强链接依赖最高 " + wdTxt);
+  }
+  var nonBakUnref = unrefBins.filter(function (b) { return !isBackupPath(b.path); });
+  if (nonBakUnref.length) {
+    V.notes.push("另有 " + nonBakUnref.length + " 个未静态引用的包内二进制（可能按需动态加载或为冗余文件，未计入主程序统计）");
+  }
+
+  var mainSlices = main ? relevantSlices(main) : [];
+  var mainMin = mainSlices.length ? vmaxArr(mainSlices.map(function (s) { return vparse(s.minos); })) : null;
+  if (app.MinimumOSVersion === null && mainMin) V.reasons_suspect.push("Info.plist 中没有 MinimumOSVersion 键（可能被工具删除），二进制要求 " + vfmt(mainMin));
+  if (declared && mainMin && vcmp(declared, mainMin) < 0)
+    V.reasons_yes.push("Info.plist 声明的 MinimumOSVersion=" + vfmt(declared) + " 低于主程序二进制编译时写入的 minos=" + vfmt(mainMin) + " → Info.plist 被改过（自签工具“解除版本限制”的典型做法）");
+  if (declared && mainMin && vcmp(declared, mainMin) > 0)
+    V.notes.push("Info.plist 声明 " + vfmt(declared) + " 高于二进制 minos " + vfmt(mainMin) + "（开发者手动提高了限制，或 plist 被改高）");
+  R.bundles.forEach(function (b) {
+    if (b.kind.indexOf("扩展") === 0 || b.kind === "嵌套 App") {
+      var exe = (b.executable !== null && b.executable !== undefined && b.executable !== "") ? b.path + pyStr(b.executable) : null;
+      var bb = R.binaries.find(function (x) { return x.path === exe; });
+      if (!bb) return;
+      var bsl = relevantSlices(bb);
+      var em = bsl.length ? vmaxArr(bsl.map(function (s) { return vparse(s.minos); })) : null, ed = vparse(b.minimum_os);
+      if (ed && em && vcmp(ed, em) < 0) V.reasons_yes.push(b.path + " 的 Info.plist MinimumOSVersion=" + vfmt(ed) + " 低于其二进制 minos=" + vfmt(em));
+      var ef = bsl.length ? vmaxArr(bsl.map(function (s) { return vparse(s.dep_floor); })) : null;
+      if (em && ef && vcmp(ef, em) > 0) V.compat_warnings.push(bb.path + " 二进制 minos=" + vfmt(em) + " 但强链接了需要系统 " + vfmt(ef) + " 及以上的接口，该扩展在低于 " + vfmt(ef) + " 的系统上无法加载");
+      V.notes.push("扩展 " + b.path + " 单独计算：声明 " + (vfmt(ed) || "无") + " / 二进制 " + (vfmt(em) || "无") + " / 已知依赖 " + (vfmt(ef) || "无") + "（扩展不影响主程序能否启动）");
+    }
+  });
+  var sig = mainSlices.length ? mainSlices[0].signature : null;
+  V.signed = !!(sig && sig.present);
+  if (!V.signed) V.notes.push("主程序没有代码签名（未签名包），无法用签名校验是否被改，只能依据版本一致性和依赖推断");
+  else {
+    (main ? main.slices : []).forEach(function (s) {
+      var sg = s.signature;
+      if (sg.page_mismatch) {
+        var msg = "主程序 [" + s.arch + "] 有 " + sg.page_mismatch + " 个代码页与签名中的哈希不符（从第 " + (sg.first_bad_page + 1) + " 页起）" +
+          (sg.load_command_page_bad ? "，包含 load commands 所在页（minos 就写在这里）" : "") + " → 可执行文件在签名后被修改";
+        (sg.load_command_page_bad ? V.reasons_suspect : V.other_changes).push(msg);
+      }
+      if (sg.info_plist_ok === false) V.reasons_suspect.push("主程序 [" + s.arch + "] 签名里记录的 Info.plist 哈希与实际不符 → Info.plist 在签名后被修改");
+      if (sg.resources_ok === false) V.reasons_suspect.push("主程序 [" + s.arch + "] 签名里记录的 CodeResources 哈希与实际不符");
+    });
+    R.binaries.forEach(function (b) {
+      if (b.is_main) return;
+      b.slices.forEach(function (s) {
+        var sg = s.signature;
+        if (sg.page_mismatch) (sg.load_command_page_bad ? V.reasons_suspect : V.other_changes).push(b.path + " [" + s.arch + "] 有 " + sg.page_mismatch + " 个代码页与签名哈希不符" + (sg.load_command_page_bad ? "（含 load commands 页）" : ""));
+      });
+    });
+    if (sig.adhoc) V.notes.push("主程序是 ad-hoc 签名（无证书），常见于 TrollStore / 自签工具输出或未正式签名的包");
+  }
+  R.code_resources.forEach(function (c) {
+    if (c.mismatched && c.mismatched.length) {
+      var ex = c.mismatched.slice(0, 5);
+      var plistHit = c.mismatched.some(function (x) { var p = x.split("/"); return p[p.length - 1] === "Info.plist" || ends(x, "（嵌套代码 cdhash 不符）"); });
+      (plistHit ? V.reasons_suspect : V.other_changes).push(c.bundle + " 的 CodeResources 中有 " + c.mismatched.length + " 个文件哈希不符（如 " + ex.join("、") + "）→ 签名后被修改");
+    }
+    if (c.extra && c.extra.length) {
+      var mach = c.extra.filter(function (x) { return ends(x, "（Mach-O）"); });
+      if (mach.length) V.other_changes.push(c.bundle + " 有签名清单外的新增二进制：" + mach.slice(0, 5).join("、"));
+      else V.notes.push(c.bundle + " 有 " + c.extra.length + " 个签名清单外的文件（如 " + c.extra.slice(0, 3).join("、") + "）");
+    }
+    if (c.missing && c.missing.length) V.notes.push(c.bundle + " 有 " + c.missing.length + " 个签名清单中的文件缺失（如 " + c.missing.slice(0, 3).join("、") + "）");
+  });
+  R.markers.forEach(function (m) { if (m.indexOf("注入") >= 0 || m.indexOf("越狱") >= 0) V.other_changes.push(m); else V.notes.push(m); });
+  depConflicts.forEach(function (bs) {
+    if (bs[1].signature.load_command_page_bad)
+      V.reasons_yes.push(bs[0].path + " [" + bs[1].arch + "] 的 load commands 所在页在签名后被改动，且改动后的 minos 低于其强链接 API 的要求 → 二进制 minos 被改低");
+  });
+  if (depConflicts.length) {
+    var intact = V.signed && !sig.adhoc && !sig.page_mismatch && sig.info_plist_ok !== false;
+    if (intact) V.notes.push("存在依赖冲突，但主程序带有完整的证书签名、签名后未被改动，更可能是开发者自己链接了高部署目标的静态库，而不是工具改了版本（见上方兼容性警告）");
+    else V.reasons_suspect.push("二进制 minos 低于其强链接 API 的要求，且包没有可信的完整签名 → 疑似 minos 被工具改低（见兼容性警告）");
+  }
+  V.tampered = V.reasons_yes.length ? "是" : V.reasons_suspect.length ? "疑似" : "否";
+  if (V.tampered === "否" && V.signed && !(sig || {}).adhoc) V.notes.push("签名完整只说明签名之后没被改；若工具改完又重新签名，只能靠版本一致性和依赖推断来发现");
+  V.top = Array.from(tops.values()).sort(hitSort).slice(0, 15);
+  return V;
+}
+
+// ---------- 输出 ----------
+function padEnd(s, n) { s = String(s); while (s.length < n) s += " "; return s; }
+function rep(c, n) { return new Array(n + 1).join(c); }
+function fmtReport(R) {
+  var L = [], a = R.app, V = R.verdict;
+  L.push(rep("=", 64));
+  L.push("文件: " + R.file + "  (" + (R.size / 1048576).toFixed(1) + " MB)");
+  L.push("应用: " + S(a.name) + "  包名: " + S(a.bundle_id) + "  版本: " + S(a.version) + " (" + S(a.build) + ")");
+  var fam = { 1: "iPhone", 2: "iPad", 3: "Apple TV", 4: "Apple Watch", 6: "Mac Catalyst", 7: "Vision" };
+  L.push("设备: " + (a.UIDeviceFamily.map(function (x) { return fam[x] || String(x); }).join("/") || "未声明") + "   SDK: " + S(a.DTSDKName) + "   Xcode: " + fmtXcode(a.DTXcode));
+  var capsStr = fmtCapabilities(a.UIRequiredDeviceCapabilities);
+  if (capsStr) L.push("硬件要求 (UIRequiredDeviceCapabilities): " + capsStr);
+  L.push(rep("-", 64));
+  L.push("声明最低版本   (Info.plist MinimumOSVersion): " + (V.declared || "未声明"));
+  if (a.LSMinimumSystemVersion) L.push("  LSMinimumSystemVersion: " + a.LSMinimumSystemVersion);
+  var binSrcNote = (V.binary_source && V.binary_source !== a.executable) ? ("  [由 " + V.binary_source + " 决定]") : "";
+  L.push("二进制最低版本 (LC_BUILD_VERSION minos)     : " + (V.binary || "未知") + binSrcNote);
+  var depSrcNote = (V.dependency_source && V.dependency_source !== a.executable) ? ("  [由 " + V.dependency_source + " 决定]") : "";
+  var depTxt = V.dependency ? (V.dependency + "+") : "无可推算的高版本依赖";
+  L.push("依赖推算最低版本 (已收录强链接接口下限)      : " + depTxt + (V.dependency ? depSrcNote : ""));
+  L.push("是否被修改过版本限制: " + V.tampered);
+  if (V.target_compat) {
+    L.push("目标系统检查 (系统 " + V.target_compat.target + "): " + V.target_compat.label);
+    if (V.target_compat.detail) L.push("  " + V.target_compat.detail);
+  }
+  V.reasons_yes.forEach(function (r) { L.push("  [是] " + r); });
+  V.reasons_suspect.forEach(function (r) { L.push("  [疑似] " + r); });
+  V.compat_warnings.forEach(function (r) { L.push("  [兼容性警告] " + r); });
+  V.other_changes.forEach(function (r) { L.push("  [其他改动] " + r); });
+  if (V.top.length) {
+    L.push(rep("-", 64)); L.push("已收录的主要强链接依赖（弱链接不计）:");
+    V.top.slice(0, 10).forEach(function (h) { L.push("  " + padEnd(h.version + "+", 7) + " " + h.name + "  [" + h.binary + "]"); });
+  }
+  L.push(rep("-", 64)); L.push("签名信息:");
+  var main = R.binaries.find(function (b) { return b.is_main; });
+  var tri = function (v) { return v === true ? "一致" : v === false ? "不符" : "未记录"; };
+  if (main) main.slices.forEach(function (s) {
+    var sg = s.signature;
+    if (!sg.present) { L.push("  [" + s.arch + "] 未签名"); return; }
+    L.push("  [" + s.arch + "] " + (sg.adhoc ? "ad-hoc（无证书）" : "证书签名") + "  Identifier=" + S(sg.identifier) + "  TeamID=" + (sg.team_id || "无"));
+    if (sg.signer_names && sg.signer_names.length) L.push("        签名证书: " + sg.signer_names.join("; "));
+    L.push("        代码页哈希: 校验 " + (sg.pages_checked || 0) + " 页，不符 " + (sg.page_mismatch || 0) + " 页；Info.plist 哈希: " + tri(sg.info_plist_ok) + "；CodeResources 哈希: " + tri(sg.resources_ok));
+  });
+  var p = R.provisioning;
+  if (p) L.push("  描述文件: " + S(p.name) + "  团队: " + S(p.team_name) + " (" + S(p.team_id) + ")  类型: " + p.type + "  到期: " + S(p.expiration_date) + (p.device_count ? "  设备数: " + p.device_count : ""));
+  else L.push("  无 embedded.mobileprovision");
+  R.code_resources.forEach(function (c) {
+    if (c.error) { L.push("  " + c.bundle + ": " + c.error); return; }
+    L.push("  CodeResources[" + c.bundle + "]: 校验 " + c.checked + " 个文件，不符 " + c.mismatched.length + "，缺失 " + c.missing.length + "，清单外 " + c.extra.length + (c.verified ? "" : "（未校验资源哈希）"));
+  });
+  L.push(rep("-", 64)); L.push("二进制明细:");
+  var roleTags = { main: "主程序", strong: "必载库", weak: "弱加载", unreferenced: "未直接引用" };
+  R.binaries.forEach(function (b) {
+    var tag = b.scope === "app" ? (roleTags[b.load_role] || (b.is_main ? "主程序" : "随主程序")) : ("扩展:" + b.scope);
+    b.slices.forEach(function (s) {
+      L.push("  " + b.path + " [" + s.arch + "] (" + tag + ") " + fmtPlatform(s.platform) + " minos=" + S(s.minos) + " sdk=" + S(s.sdk) + "  依赖推算=" + (s.dep_floor || "-") +
+        "  强/弱导入=" + s.strong_imports + "/" + s.weak_imports + (s.encrypted ? "  [FairPlay 加密]" : ""));
+      s.errors.forEach(function (e) { L.push("      ! " + e); });
+    });
+  });
+  if (V.notes.length) { L.push(rep("-", 64)); L.push("备注:"); V.notes.forEach(function (n) { L.push("  * " + n); }); }
+  R.warnings.forEach(function (w) { L.push("  ! " + w); });
+  return L.join("\n");
+}
+function toJSONSafe(o) {
+  if (o === null || o === undefined) return null;
+  if (o instanceof Uint8Array) return hex(o);
+  if (o instanceof PyReal) return o.v;
+  if (o instanceof PlistDate) return o.iso;
+  if (o instanceof Map) { var m = {}; o.forEach(function (v, k) { if (String(k)[0] !== "_") m[k] = toJSONSafe(v); }); return m; }
+  if (Array.isArray(o)) return o.map(toJSONSafe);
+  if (typeof o === "object") { var r = {}; Object.keys(o).forEach(function (k) { if (k[0] !== "_") r[k] = toJSONSafe(o[k]); }); return r; }
+  return o;
+}
+function fileSource(file) {
+  return { name: file.name, size: file.size, read: async function (off, len) { return new Uint8Array(await file.slice(off, off + len).arrayBuffer()); } };
+}
+var IpaMinos = { TOOL_VERSION: TOOL_VERSION, analyzeIpa: analyzeIpa, checkTargetCompat: checkTargetCompat,
+  fmtReport: fmtReport, fmtXcode: fmtXcode, fmtCapabilities: fmtCapabilities, toJSONSafe: toJSONSafe, fileSource: fileSource,
+  INFLATE_MODE: INFLATE_MODE, HASH_MODE: HASH_MODE, inflateRawJS: inflateRawJS, sha1js: sha1js, sha256js: sha256js, parsePlist: parsePlist, vparse: vparse };
+if (typeof module !== "undefined" && module.exports) module.exports = IpaMinos;
+if (typeof window !== "undefined") window.IpaMinos = IpaMinos;
+
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var busy = false, queue = [], records = [], idSeq = 0, toastTimer = null;
+  var STORAGE_KEY = "ipa_minos_target_ver";
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function showToast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1800);
+  }
+  function setProgress(pct, text) {
+    var wrap = $("progressWrap");
+    if (!text) { wrap.classList.remove("show"); $("progressFill").style.width = "0%"; $("progressText").textContent = ""; return; }
+    wrap.classList.add("show");
+    $("progressFill").style.width = Math.max(2, Math.min(100, pct)) + "%";
+    $("progressText").textContent = text;
+  }
+  function getTargetVer() {
+    var v = ($("targetVer").value || "").trim();
+    return v && IpaMinos.vparse(v) ? v : "";
+  }
+  function syncTargetChips(v) {
+    var chips = $("targetChips").querySelectorAll(".chip");
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle("active", chips[i].getAttribute("data-v") === v);
+    }
+  }
+  function saveTargetVer(v) {
+    try { localStorage.setItem(STORAGE_KEY, v); } catch (e) {}
+  }
+  function loadTargetVer() {
+    try { return localStorage.getItem(STORAGE_KEY) || ""; } catch (e) { return ""; }
+  }
+  function copyText(t, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { showToast(label || "已复制到剪贴板"); }, fallback);
+    } else fallback();
+    function fallback() {
+      var ta = el("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToast(label || "已复制到剪贴板"); } catch (e) { showToast("复制失败，请手动选中复制"); }
+      ta.remove();
+    }
+  }
+  function downloadText(filename, content, mime) {
+    var blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function sigSummary(R) {
+    var main = R.binaries.find(function (b) { return b.is_main; });
+    if (!main || !main.slices.length) return { title: "无主程序", sub: "" };
+    var sg = main.slices[0].signature;
+    if (!sg || !sg.present) return { title: "未签名", sub: "无法校验文件完整性" };
+    var kind = sg.adhoc ? "Ad-hoc" : "证书签名";
+    var bad = sg.page_mismatch || 0;
+    var sub = bad > 0 ? ("页哈希不符 " + bad + " 页") : (sg.info_plist_ok === false ? "Info.plist 哈希不符" : ("已校验 " + (sg.pages_checked || 0) + " 页"));
+    return { title: kind, sub: sub };
+  }
+
+  function renderCardContent(rec) {
+    var card = rec.el;
+    card.textContent = "";
+    if (rec.error) {
+      card.appendChild(el("div", "res-title", rec.fileName));
+      var err = el("div", "alert alert-yes");
+      err.style.marginTop = "10px";
+      err.textContent = "分析失败：" + rec.error;
+      card.appendChild(err);
+      return;
+    }
+    var R = rec.R, a = R.app, V = R.verdict;
+    var tv = getTargetVer();
+    if (tv) V.target_compat = IpaMinos.checkTargetCompat(R, tv);
+    else delete V.target_compat;
+
+    // 1. Header
+    var top = el("div", "res-top");
+    var ident = el("div", "res-ident");
+    ident.appendChild(el("div", "res-title", a.name || R.file));
+    var metaParts = [R.file, (R.size / 1048576).toFixed(1) + " MB"];
+    if (a.bundle_id) metaParts.push(a.bundle_id);
+    if (a.version) metaParts.push("v" + a.version + (a.build ? " (" + a.build + ")" : ""));
+    ident.appendChild(el("div", "res-meta", metaParts.join(" · ")));
+    top.appendChild(ident);
+
+    var badges = el("div", "res-badges");
+    var tCls = V.tampered === "是" ? "badge-danger" : V.tampered === "疑似" ? "badge-warn" : "badge-ok";
+    badges.appendChild(el("span", "badge " + tCls, "修改限制：" + V.tampered));
+    top.appendChild(badges);
+    card.appendChild(top);
+
+    // 2. Target compat banner
+    if (V.target_compat) {
+      var tc = V.target_compat;
+      var bn = el("div", "compat-banner " + tc.status);
+      bn.appendChild(el("strong", null, tc.label));
+      if (tc.detail) bn.appendChild(el("span", null, tc.detail));
+      card.appendChild(bn);
+    }
+
+    // 3. 4 core metrics
+    var metrics = el("div", "metrics");
+    function addMetric(k, v, sub) {
+      var m = el("div", "metric");
+      m.appendChild(el("div", "metric-k", k));
+      m.appendChild(el("div", "metric-v", v));
+      if (sub) { var s = el("div", "metric-sub", sub); s.title = sub; m.appendChild(s); }
+      metrics.appendChild(m);
+    }
+    addMetric("声明最低 (Info.plist)", V.declared || "未声明", "MinimumOSVersion（安装时校验）");
+    var binSub = (V.binary_source && V.binary_source !== a.executable) ? ("由 " + V.binary_source + " 决定") : "Mach-O LC_BUILD_VERSION";
+    addMetric("二进制最低 (minos)", V.binary || "未知", binSub);
+    var depSub = (V.dependency_source && V.dependency_source !== a.executable)
+      ? ("由 " + V.dependency_source + " 决定")
+      : (V.top.length ? ("命中 " + V.top.length + " 项已收录依赖") : "仅统计已收录强链接接口");
+    addMetric("已知强链接依赖", V.dependency ? (V.dependency + "+") : "无高版本依赖", depSub);
+    var ss = sigSummary(R);
+    addMetric("代码签名", ss.title, ss.sub);
+    card.appendChild(metrics);
+
+    // 4. Device / SDK / Xcode / Hardware strip
+    var strip = el("div", "info-strip");
+    var fam = { 1: "iPhone", 2: "iPad", 3: "Apple TV", 4: "Apple Watch", 6: "Mac Catalyst", 7: "Vision" };
+    var famStr = a.UIDeviceFamily.map(function (x) { return fam[x] || String(x); }).join(" / ") || "未声明";
+    strip.appendChild(el("span", null, "设备：" + famStr));
+    if (a.DTSDKName) strip.appendChild(el("span", null, "SDK：" + a.DTSDKName));
+    if (a.DTXcode) strip.appendChild(el("span", null, "构建：" + IpaMinos.fmtXcode(a.DTXcode)));
+    var caps = IpaMinos.fmtCapabilities(a.UIRequiredDeviceCapabilities);
+    if (caps) strip.appendChild(el("span", null, "硬件要求：" + caps));
+    card.appendChild(strip);
+
+    // 5. Reasons & warnings
+    var hasAlerts = V.reasons_yes.length || V.reasons_suspect.length || V.compat_warnings.length || V.other_changes.length;
+    if (hasAlerts) {
+      var alerts = el("div", "alerts");
+      function addAlert(cls, tag, msg) {
+        var box = el("div", "alert " + cls);
+        box.appendChild(el("span", "alert-tag", tag));
+        box.appendChild(document.createTextNode(msg));
+        alerts.appendChild(box);
+      }
+      V.reasons_yes.forEach(function (r) { addAlert("alert-yes", "[确认改动]", r); });
+      V.reasons_suspect.forEach(function (r) { addAlert("alert-sus", "[疑似改动]", r); });
+      V.compat_warnings.forEach(function (r) { addAlert("alert-compat", "[兼容性警告]", r); });
+      V.other_changes.forEach(function (r) { addAlert("alert-other", "[其他改动]", r); });
+      card.appendChild(alerts);
+    }
+
+    // 6. Top dependencies
+    if (V.top.length) {
+      var depWrap = el("div", "deps-block");
+      depWrap.appendChild(el("div", "sec-label", "已收录的主要强链接依赖（弱链接不计）："));
+      var depList = el("div", "dep-list");
+      V.top.slice(0, 12).forEach(function (h) {
+        var pill = el("div", "dep-pill");
+        pill.title = h.name + " [" + h.binary + "]";
+        pill.appendChild(el("span", "dep-ver", h.version + "+"));
+        pill.appendChild(el("span", "dep-name", h.name));
+        if (h.binary && h.binary !== a.executable) pill.appendChild(el("span", "dep-bin", "(" + h.binary.split("/").pop() + ")"));
+        depList.appendChild(pill);
+      });
+      depWrap.appendChild(depList);
+      card.appendChild(depWrap);
+    }
+
+    // 7. Collapsible Signature & Provisioning & Notes
+    var dSig = el("details", "fold");
+    dSig.appendChild(el("summary", null, "签名、描述文件与备注（" + R.code_resources.length + " 个签名清单，" + V.notes.length + " 条备注）"));
+    var sigBody = el("div", "fold-body");
+    var ul = el("ul", "sig-list");
+    var main = R.binaries.find(function (b) { return b.is_main; });
+    var tri = function (v) { return v === true ? "一致" : v === false ? "不符" : "未记录"; };
+    if (main) main.slices.forEach(function (s) {
+      var sg = s.signature;
+      if (!sg.present) ul.appendChild(el("li", null, "[" + s.arch + "] 未签名"));
+      else {
+        var line = "[" + s.arch + "] " + (sg.adhoc ? "ad-hoc（无证书）" : "证书签名") + " · Identifier=" + (sg.identifier || "无") + " · TeamID=" + (sg.team_id || "无");
+        if (sg.signer_names && sg.signer_names.length) line += " · 证书：" + sg.signer_names.join("; ");
+        line += " · 代码页：" + (sg.pages_checked || 0) + " 页 / 不符 " + (sg.page_mismatch || 0) + " 页 · Info.plist：" + tri(sg.info_plist_ok) + " · CodeResources：" + tri(sg.resources_ok);
+        ul.appendChild(el("li", null, line));
+      }
+    });
+    if (R.provisioning) {
+      var p = R.provisioning;
+      ul.appendChild(el("li", null, "描述文件：" + (p.name || "-") + " · 团队：" + (p.team_name || "-") + " (" + (p.team_id || "-") + ") · 类型：" + p.type + " · 到期：" + (p.expiration_date || "-") + (p.device_count ? " · 设备数：" + p.device_count : "")));
+    } else ul.appendChild(el("li", null, "无 embedded.mobileprovision"));
+    R.code_resources.forEach(function (c) {
+      if (c.error) ul.appendChild(el("li", null, c.bundle + "：" + c.error));
+      else ul.appendChild(el("li", null, "CodeResources[" + c.bundle + "]：校验 " + c.checked + " 个文件，不符 " + c.mismatched.length + "，缺失 " + c.missing.length + "，清单外 " + c.extra.length + (c.verified ? "" : "（快速模式未校验资源哈希）")));
+    });
+    V.notes.forEach(function (n) { ul.appendChild(el("li", null, "备注：" + n)); });
+    R.warnings.forEach(function (w) { ul.appendChild(el("li", null, "警告：" + w)); });
+    sigBody.appendChild(ul);
+    dSig.appendChild(sigBody);
+    card.appendChild(dSig);
+
+    // 8. Collapsible Binaries Table
+    var dBin = el("details", "fold");
+    dBin.appendChild(el("summary", null, "二进制明细（共 " + R.binaries.length + " 个 Mach-O）"));
+    var binBody = el("div", "fold-body table-scroll");
+    var tbl = el("table", "data-table");
+    var thead = el("thead");
+    var htr = el("tr");
+    ["路径", "架构", "作用域", "minos", "SDK", "依赖推算", "强/弱导入"].forEach(function (h) { htr.appendChild(el("th", null, h)); });
+    thead.appendChild(htr); tbl.appendChild(thead);
+    var tbody = el("tbody");
+    var roleTagsUI = { main: "主程序", strong: "必载库", weak: "弱加载", unreferenced: "未直接引用" };
+    R.binaries.forEach(function (b) {
+      var tag = b.scope === "app" ? (roleTagsUI[b.load_role] || (b.is_main ? "主程序" : "随主程序")) : ("扩展:" + b.scope);
+      b.slices.forEach(function (s) {
+        var tr = el("tr");
+        tr.style.cursor = "default";
+        tr.appendChild(el("td", null, b.path + (s.encrypted ? " [加密]" : "")));
+        tr.appendChild(el("td", null, s.arch));
+        tr.appendChild(el("td", null, tag));
+        tr.appendChild(el("td", null, s.minos || "-"));
+        tr.appendChild(el("td", null, s.sdk || "-"));
+        tr.appendChild(el("td", null, s.dep_floor || "-"));
+        tr.appendChild(el("td", null, s.strong_imports + " / " + s.weak_imports));
+        tbody.appendChild(tr);
+      });
+    });
+    tbl.appendChild(tbody);
+    binBody.appendChild(tbl);
+    dBin.appendChild(binBody);
+    card.appendChild(dBin);
+
+    // 9. Collapsible Raw Report
+    var rawText = IpaMinos.fmtReport(R);
+    var dRaw = el("details", "fold");
+    dRaw.appendChild(el("summary", null, "完整原始文本报告（与命令行版一致）"));
+    var rawBody = el("div", "fold-body");
+    rawBody.appendChild(el("pre", "raw-report", rawText));
+    dRaw.appendChild(rawBody);
+    card.appendChild(dRaw);
+
+    // 10. Footer actions
+    var foot = el("div", "card-foot");
+    var btns = el("div", "foot-btns");
+    var b1 = el("button", "btn btn-sm btn-sec", "复制报告");
+    b1.type = "button";
+    b1.onclick = function () { copyText(rawText, "已复制文本报告"); };
+    var b2 = el("button", "btn btn-sm btn-sec", "复制 JSON");
+    b2.type = "button";
+    b2.onclick = function () { copyText(JSON.stringify(IpaMinos.toJSONSafe(R), null, 1), "已复制 JSON"); };
+    var b3 = el("button", "btn btn-sm btn-sec", "下载 TXT");
+    b3.type = "button";
+    b3.onclick = function () { downloadText((a.name || R.file).replace(/[\\/:*?"<>|]/g, "_") + "_检测报告.txt", rawText); };
+    btns.appendChild(b1); btns.appendChild(b2); btns.appendChild(b3);
+    foot.appendChild(btns);
+    foot.appendChild(el("div", "foot-meta", "用时 " + rec.elapsed + " 秒 · " + (rec.verified ? "完整校验" : "快速模式")));
+    card.appendChild(foot);
+  }
+
+  function renderSummary() {
+    var sc = $("summaryCard");
+    if (records.length < 2) { sc.style.display = "none"; return; }
+    sc.style.display = "block";
+    var tv = getTargetVer();
+    $("summaryTitle").textContent = "批量检测汇总（共 " + records.length + " 个 iPA）";
+    var th = $("sumTargetTh");
+    th.style.display = tv ? "" : "none";
+    if (tv) th.textContent = "系统 " + tv;
+    var tbody = $("summaryBody");
+    tbody.textContent = "";
+    records.forEach(function (rec) {
+      var tr = el("tr");
+      tr.onclick = function () {
+        rec.el.scrollIntoView({ behavior: "smooth", block: "start" });
+        rec.el.classList.add("flash");
+        setTimeout(function () { rec.el.classList.remove("flash"); }, 900);
+      };
+      if (rec.error) {
+        tr.appendChild(el("td", null, rec.fileName));
+        tr.appendChild(el("td", null, "-"));
+        tr.appendChild(el("td", null, "-"));
+        tr.appendChild(el("td", null, "失败"));
+        tr.appendChild(el("td", null, "-"));
+        if (tv) tr.appendChild(el("td", null, rec.error));
+      } else {
+        var R = rec.R, V = R.verdict;
+        tr.appendChild(el("td", null, (R.app.name || R.file)));
+        tr.appendChild(el("td", null, V.declared || "-"));
+        tr.appendChild(el("td", null, V.binary || "-"));
+        tr.appendChild(el("td", null, V.dependency ? (V.dependency + "+") : "-"));
+        var tdT = el("td");
+        var tCls = V.tampered === "是" ? "badge-danger" : V.tampered === "疑似" ? "badge-warn" : "badge-ok";
+        tdT.appendChild(el("span", "badge " + tCls, V.tampered));
+        tr.appendChild(tdT);
+        if (tv) {
+          var tc = V.target_compat || IpaMinos.checkTargetCompat(R, tv);
+          var tdC = el("td");
+          var cCls = tc.status === "compatible" ? "badge-ok" : (tc.status === "plist_only" || tc.status === "binary_higher") ? "badge-warn" : tc.status === "incompatible" ? "badge-danger" : "badge-muted";
+          var shortMap = { compatible: "支持", plist_only: "改 plist 可试", binary_higher: "低于编译版本", incompatible: "不支持(闪退)", unknown: "未知" };
+          tdC.appendChild(el("span", "badge " + cCls, shortMap[tc.status] || "未知"));
+          tr.appendChild(tdC);
+        }
+      }
+      tbody.appendChild(tr);
+    });
+  }
+
+  function rerenderAll() {
+    records.forEach(function (rec) { if (!rec.loading) renderCardContent(rec); });
+    renderSummary();
+  }
+
+  async function run(files) {
+    for (var i = 0; i < files.length; i++) queue.push(files[i]);
+    if (busy) return;
+    busy = true;
+    var doneCount = 0, totalBatch = queue.length;
+    while (queue.length) {
+      var f = queue.shift();
+      doneCount++;
+      if (doneCount + queue.length > totalBatch) totalBatch = doneCount + queue.length;
+      var card = el("article", "card");
+      card.id = "res-" + (++idSeq);
+      card.appendChild(el("div", "subtitle", "正在分析 " + f.name + " …"));
+      $("results").insertBefore(card, $("results").firstChild);
+      var rec = { id: card.id, fileName: f.name, el: card, loading: true, verified: $("verify").checked };
+      records.unshift(rec);
+      var t0 = Date.now();
+      try {
+        setProgress(5, "[" + doneCount + "/" + totalBatch + "] 正在打开 " + f.name + " …");
+        var R = await IpaMinos.analyzeIpa(IpaMinos.fileSource(f), {
+          verifyHashes: rec.verified,
+          targetVersion: getTargetVer() || null,
+          progress: function (stage, a, b) {
+            var base = stage === "读取文件" ? 0 : 70;
+            var span = stage === "读取文件" ? 70 : 28;
+            var pct = base + Math.round((a / Math.max(1, b)) * span);
+            setProgress(pct, "[" + doneCount + "/" + totalBatch + "] " + f.name + " · " + stage + " " + a + "/" + b);
+          }
+        });
+        rec.R = R;
+        rec.elapsed = ((Date.now() - t0) / 1000).toFixed(2);
+        rec.loading = false;
+        renderCardContent(rec);
+      } catch (e) {
+        rec.error = (e && e.message) ? e.message : String(e);
+        rec.loading = false;
+        renderCardContent(rec);
+      }
+      renderSummary();
+    }
+    setProgress(0, "");
+    busy = false;
+  }
+
+  // Events
+  $("verify").addEventListener("change", function () {
+    $("modeHint").textContent = this.checked ? "完整校验模式" : "快速模式（跳过静态资源哈希）";
+  });
+  var initTv = loadTargetVer();
+  if (initTv) { $("targetVer").value = initTv; syncTargetChips(initTv); }
+  $("targetVer").addEventListener("input", function () {
+    var v = this.value.trim();
+    syncTargetChips(v);
+    saveTargetVer(v);
+    rerenderAll();
+  });
+  $("targetChips").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".chip") : e.target;
+    if (!btn || !btn.hasAttribute("data-v")) return;
+    var v = btn.getAttribute("data-v");
+    $("targetVer").value = v;
+    syncTargetChips(v);
+    saveTargetVer(v);
+    rerenderAll();
+  });
+  $("clearAll").addEventListener("click", function () {
+    records = [];
+    $("results").textContent = "";
+    renderSummary();
+    showToast("已清空所有结果");
+  });
+  $("exportAllJson").addEventListener("click", function () {
+    var arr = records.filter(function (r) { return !r.loading; }).map(function (r) {
+      return r.error ? { file: r.fileName, error: r.error } : IpaMinos.toJSONSafe(r.R);
+    });
+    downloadText("ipa_minos_批量结果.json", JSON.stringify(arr, null, 1), "application/json;charset=utf-8");
+  });
+  $("exportCsv").addEventListener("click", function () {
+    var tv = getTargetVer();
+    var cols = ["文件名", "应用名", "包名", "版本", "声明最低", "二进制最低", "已知依赖", "修改限制"];
+    if (tv) cols.push("系统 " + tv + " 兼容");
+    function esc(s) { s = String(s === null || s === undefined ? "" : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+    var rows = [cols.map(esc).join(",")];
+    records.filter(function (r) { return !r.loading; }).forEach(function (r) {
+      if (r.error) { rows.push([r.fileName, "", "", "", "", "", "失败", r.error].map(esc).join(",")); return; }
+      var a = r.R.app, V = r.R.verdict;
+      var line = [r.R.file, a.name || "", a.bundle_id || "", a.version || "", V.declared || "", V.binary || "", V.dependency ? (V.dependency + "+") : "", V.tampered];
+      if (tv) line.push((V.target_compat && V.target_compat.label) || "");
+      rows.push(line.map(esc).join(","));
+    });
+    downloadText("ipa_minos_批量汇总.csv", "\ufeff" + rows.join("\r\n"), "text/csv;charset=utf-8");
+  });
+
+  $("file").addEventListener("change", function (e) {
+    run(Array.prototype.slice.call(e.target.files));
+    e.target.value = "";
+  });
+  var d = $("drop");
+  ["dragenter", "dragover"].forEach(function (t) { d.addEventListener(t, function (e) { e.preventDefault(); d.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (t) { d.addEventListener(t, function (e) { e.preventDefault(); d.classList.remove("over"); }); });
+  d.addEventListener("drop", function (e) { run(Array.prototype.slice.call(e.dataTransfer.files)); });
+})();
+</script>
+</body>
+</html>
